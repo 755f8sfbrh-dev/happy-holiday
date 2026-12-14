@@ -362,7 +362,7 @@
     seedBoard();
     phase = 'mix'; mixT = mixTotal; lastBeep = 9; gateOpen = false; gateVis = 0;
     OMEGA = 0; DRAG_K = DRAG_MIX; finished = false; fast = false;
-    DBG.peakV2 = 0; DBG.hits = 0; DBG.hard = 0; DBG.mouth = 0; DBG.blade = 0; DBG.fly = 0; DBG.maxImp = 0;
+    DBG.peakV2 = 0; DBG.hits = 0; DBG.mouth = 0; DBG.blade = 0; DBG.fly = 0; DBG.maxImp = 0;
     liveTxt.textContent = TX.mixing(3);
     document.getElementById('fastBtn').style.display = 'block';
     document.getElementById('fastBtn').textContent = TX.fastOff;
@@ -418,9 +418,9 @@
   var DRAG_REL  = 0.62;        /* release swirl (was 0.85)                                */
   var V_CAP     = 26;          /* hard speed cap, x Rd (was 15)                           */
   var BLADE_KICK = 0.55;       /* extra tangential+radial impulse from a fast blade       */
-  var MOUTH_KICK = 6.2;        /* upward knock-back at the exit mouth, x Rd               */
+  var MOUTH_KICK = 2.20;       /* max upward knock-back at the exit mouth, x Rd           */
   var MAX_REL = 0;
-  var DBG = { peakV2:0, hits:0, hard:0, mouth:0, blade:0, fly:0, maxImp:0 };
+  var DBG = { peakV2:0, hits:0, mouth:0, blade:0, fly:0, maxImp:0 };
 
   function collideBalls(){
     buildGrid();
@@ -478,7 +478,7 @@
     /* right above the mouth the balls fight: whoever is heading down gets
        knocked back up into the drum, so the exit queue is a real scramble */
     if(GEO.Rd > 0 && (a.y + b.y) * 0.5 > GEO.cy + GEO.Rd*0.68 && imp > 300){
-      var up = Math.min(GEO.Rd * 2.2, GEO.Rd*0.3 + imp*0.30);
+      var up = Math.min(GEO.Rd * MOUTH_KICK, GEO.Rd*0.3 + imp*0.30);
       if(a.vy >= b.vy){ a.vy -= up; a.vx -= nx*up*0.24; }
       else { b.vy -= up; b.vx += nx*up*0.24; }
       a.sq = Math.max(a.sq, Math.min(0.7, up / (GEO.Rd*4))); a.sqA = Math.atan2(ny, nx);
@@ -1436,7 +1436,7 @@
       order: exitOrder.slice(), gate: gateOpen, omega: OMEGA,
       geo: { cx:GEO.cx, cy:GEO.cy, Rd:GEO.Rd, th0:GEO.th0, mouthHW:GEO.mouthHW, neckHW:GEO.neckHW,
              neckY:GEO.neckY, exitY:GEO.exitY, br:GEO.ballR, lip:GEO.lipRad, W:W, H:H, cam:{s:cam.s}, shrink:shrink, bottomY:GEO.bottomY },
-      dbg: { hits:DBG.hits, hard:DBG.hard, mouth:DBG.mouth, blade:DBG.blade, fly:DBG.fly, maxImp:+DBG.maxImp.toFixed(1),
+      dbg: { hits:DBG.hits, mouth:DBG.mouth, blade:DBG.blade, fly:DBG.fly, maxImp:+DBG.maxImp.toFixed(1),
              peakV:+Math.sqrt(DBG.peakV2).toFixed(1),
              peakVR:+(GEO.Rd ? Math.sqrt(DBG.peakV2)/GEO.Rd : 0).toFixed(2),
              omega:+OMEGA.toFixed(2), drag:+DRAG_K.toFixed(2) },
