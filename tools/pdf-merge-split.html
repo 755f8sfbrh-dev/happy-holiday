@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>📑 PDF 합치기 &amp; 페이지 재배열 · 이미지 추출</title>
+<script>try{var s=localStorage.getItem('pt-theme');if(!s){s=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}document.documentElement.setAttribute('data-theme',s);}catch(e){}</script>
+<style>
+  :root{
+    --bg:#0d0f18;--surface:#151827;--surface2:#1d2133;--ink:#eef1f8;--muted:#98a0b8;
+    --line:#282e44;--accent:#7c9cff;--accent2:#22d3ee;--gold:#fbbf24;--ok:#34d399;--bad:#fb7185;
+    --shadow:0 16px 36px rgba(0,0,0,.42);
+  }
+  html[data-theme="light"]{
+    --bg:#f5f6fb;--surface:#ffffff;--surface2:#f1f3fa;--ink:#171b2b;--muted:#6a7391;
+    --line:#e3e7f2;--accent:#3b5bdb;--accent2:#0e7490;--gold:#b45309;--ok:#047857;--bad:#be123c;
+    --shadow:0 12px 28px rgba(40,50,90,.10);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);min-height:100dvh;
+    font-family:'Pretendard',-apple-system,BlinkMacSystemFont,system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+    line-height:1.5;-webkit-text-size-adjust:100%}
+  a{color:inherit}
+  .topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;padding:10px 14px;
+    background:color-mix(in srgb,var(--bg) 84%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .back{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-size:13px;font-weight:700;color:var(--muted);
+    padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);white-space:nowrap}
+  .back:hover{color:var(--ink);border-color:var(--accent)}
+  .brand{font-size:14.5px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .top-actions{margin-left:auto;display:flex;gap:6px}
+  .icon-btn{width:36px;height:36px;border-radius:11px;border:1px solid var(--line);background:var(--surface);
+    color:var(--ink);font-size:15px;cursor:pointer;display:grid;place-items:center}
+  .icon-btn:hover{border-color:var(--accent)}
+  .wrap{max-width:1000px;margin:0 auto;padding:16px 14px 60px}
+  .lead{font-size:13px;color:var(--muted);margin:2px 0 16px;line-height:1.65}
+  .lead b{color:var(--ink)}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
+  .card h2{margin:0 0 4px;font-size:16px;letter-spacing:-.01em;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .card .sub{font-size:12px;color:var(--muted);margin:0 0 14px}
+  .drop{border:2px dashed var(--line);border-radius:16px;padding:26px 16px;text-align:center;cursor:pointer;
+    background:var(--surface2);transition:.15s}
+  .drop:hover,.drop.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface2))}
+  .drop .ic{font-size:32px;line-height:1;margin-bottom:8px}
+  .drop .t{font-size:14px;font-weight:900;margin-bottom:4px}
+  .drop .s{font-size:11.5px;color:var(--muted);line-height:1.6}
+  .btn{border:0;border-radius:13px;padding:12px 16px;font-size:14px;font-weight:900;font-family:inherit;cursor:pointer;
+    background:var(--surface2);color:var(--ink);border:1px solid var(--line)}
+  .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#08122c;border-color:transparent;
+    box-shadow:0 10px 22px color-mix(in srgb,var(--accent) 30%,transparent)}
+  html[data-theme="light"] .btn.primary{color:#fff}
+  .btn:disabled{opacity:.45;cursor:default}
+  .btn.sm{padding:7px 10px;font-size:11.5px;border-radius:9px}
+  .btnrow{display:flex;gap:9px;flex-wrap:wrap;margin-top:6px}
+  .btnrow .btn{flex:1;min-width:150px}
+  .note{font-size:11.5px;line-height:1.72;color:var(--muted);margin:12px 0 0;padding:11px 12px;border-radius:11px;
+    background:var(--surface2);border:1px dashed var(--line)}
+  .note b{color:var(--ink)}
+  .files{display:flex;flex-direction:column;gap:7px;margin-top:12px}
+  .frow{display:flex;align-items:center;gap:9px;background:var(--surface2);border:1px solid var(--line);
+    border-radius:11px;padding:8px 11px;font-size:12px}
+  .frow .nm{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .frow .mt{margin-left:auto;color:var(--muted);font-size:11px;font-weight:700;white-space:nowrap}
+  .frow .x{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:14px;padding:0 2px}
+  .frow .x:hover{color:var(--bad)}
+  .qhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 10px}
+  .qhead .cnt{font-size:11.5px;font-weight:900;color:var(--accent2);background:color-mix(in srgb,var(--accent2) 16%,transparent);
+    padding:3px 10px;border-radius:999px}
+  .qhead .sp{flex:1}
+  .pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px}
+  .pg{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:9px;display:flex;flex-direction:column;gap:7px;position:relative}
+  .pg .thumb{height:74px;border-radius:8px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;
+    font-size:10.5px;font-weight:800;color:var(--muted);overflow:hidden}
+  .pg .thumb img{width:100%;height:100%;object-fit:cover}
+  .pg .nm{font-size:10.5px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pg .sz{font-size:10px;color:var(--muted);font-weight:700}
+  .pg .ops{display:flex;gap:4px;margin-top:auto}
+  .pg .ops button{flex:1;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:7px;
+    font-size:11px;padding:5px 0;cursor:pointer;font-family:inherit;font-weight:800}
+  .pg .ops button:hover{border-color:var(--accent);color:var(--accent)}
+  .pg .no{position:absolute;left:6px;top:6px;background:color-mix(in srgb,var(--accent) 85%,transparent);color:#07102a;
+    font-size:9.5px;font-weight:900;padding:1px 6px;border-radius:999px}
+  .prog{height:6px;border-radius:99px;background:var(--surface2);overflow:hidden;margin:10px 0;display:none}
+  .prog.on{display:block}
+  .prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .2s}
+  .msg{font-size:12px;font-weight:800;padding:11px 12px;border-radius:11px;margin-top:10px;line-height:1.6}
+  .msg.err{background:color-mix(in srgb,var(--bad) 22%,var(--surface));color:var(--ink);border:1px solid color-mix(in srgb,var(--bad) 55%,var(--line))}
+  .msg.ok{background:color-mix(in srgb,var(--ok) 18%,var(--surface));color:var(--ink);border:1px solid color-mix(in srgb,var(--ok) 50%,var(--line))}
+  .dl{display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--ok) 12%,var(--surface2));
+    border:1px solid color-mix(in srgb,var(--ok) 40%,var(--line));border-radius:12px;padding:12px;margin-top:12px;font-size:12.5px;flex-wrap:wrap}
+  .dl .big{font-weight:900;font-size:13px}
+  .imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:9px;margin-top:12px}
+  .img{background:var(--surface2);border:1px solid var(--line);border-radius:11px;padding:8px;text-align:center}
+  .img .box{height:80px;background:var(--surface);border:1px solid var(--line);border-radius:7px;display:grid;place-items:center;overflow:hidden}
+  .img .box img{max-width:100%;max-height:100%;object-fit:contain}
+  .img .m{font-size:10px;color:var(--muted);font-weight:700;margin:6px 0}
+  .field{display:flex;flex-direction:column;gap:6px;margin-bottom:11px}
+  .field label{font-size:11.5px;font-weight:800;color:var(--muted)}
+  input[type=text],select{width:100%;border:1px solid var(--line);background:var(--surface2);color:var(--ink);
+    border-radius:11px;padding:11px 12px;font-size:14px;font-weight:800;font-family:inherit;outline:none;appearance:none}
+  input:focus,select:focus{border-color:var(--accent)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+  @media (max-width:600px){.row2{grid-template-columns:1fr}}
+  .foot{text-align:center;font-size:11px;color:var(--muted);margin-top:18px;line-height:1.8}
+  #toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,14px);background:#101426;color:#fff;
+    border:1px solid #333a56;padding:10px 16px;border-radius:999px;font-size:12.5px;font-weight:800;opacity:0;
+    pointer-events:none;transition:.22s;z-index:80}
+  html[data-theme="light"] #toast{background:#1f2438}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a class="back" href="../index.html">← 메인으로</a>
+  <div class="brand">📑 PDF 합치기 &amp; 재배열</div>
+  <div class="top-actions"><button class="icon-btn" id="themeBtn" title="테마 전환">🌗</button></div>
+</div>
+
+<div class="wrap">
+  <p class="lead">PDF를 <b>서버에 올리지 않고</b> 브라우저에서 직접 합칩니다. 페이지 순서 바꾸기·골라 담기·이미지 넣기·PDF 속 사진 추출까지 한 화면에서 처리합니다.</p>
+
+  <section class="card">
+    <h2>1️⃣ 파일 올리기</h2>
+    <p class="sub">PDF 여러 개와 이미지(JPG·PNG·WebP)를 함께 넣을 수 있습니다. 이미지는 1장 = 1페이지가 됩니다.</p>
+    <div class="drop" id="drop">
+      <div class="ic">📎</div>
+      <div class="t">PDF · 이미지 끌어다 놓기 / 눌러서 선택</div>
+      <div class="s">여러 파일 동시 선택 가능 · 모든 처리는 내 기기 안에서</div>
+    </div>
+    <input type="file" id="fileInput" accept="application/pdf,image/*" multiple style="display:none" />
+    <div class="files" id="fileList"></div>
+  </section>
+
+  <section class="card" id="queueCard" style="display:none">
+    <h2>2️⃣ 페이지 순서</h2>
+    <p class="sub">◀ ▶ 로 순서를 바꾸고, ✕ 로 빼세요. 여기 보이는 순서 그대로 PDF가 만들어집니다.</p>
+    <div class="qhead">
+      <span class="cnt" id="qCount">0페이지</span>
+      <span class="sp"></span>
+      <button class="btn sm" id="resetQueue">전체 다시 넣기</button>
+      <button class="btn sm" id="reverseQueue">순서 뒤집기</button>
+    </div>
+    <div class="pages" id="pageGrid"></div>
+  </section>
+
+  <section class="card" id="buildCard" style="display:none">
+    <h2>3️⃣ PDF 만들기</h2>
+    <div class="row2">
+      <div class="field">
+        <label>파일 이름</label>
+        <input type="text" id="outName" value="합친문서" maxlength="60" />
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <button class="btn primary" id="buildBtn">📄 PDF 만들기</button>
+      </div>
+    </div>
+    <div class="prog" id="prog"><i></i></div>
+    <div id="buildMsg"></div>
+  </section>
+
+  <section class="card" id="extractCard" style="display:none">
+    <h2>4️⃣ PDF 속 이미지 추출</h2>
+    <p class="sub">올린 PDF 안에 박혀 있는 사진(JPG)과 이미지 스트림을 꺼냅니다.</p>
+    <div class="field" style="max-width:340px">
+      <label>대상 PDF</label>
+      <select id="extractSelect"></select>
+    </div>
+    <button class="btn" id="extractBtn">🔍 이미지 찾기</button>
+    <div id="extractMsg"></div>
+    <div class="imgs" id="imgGrid"></div>
+  </section>
+
+  <p class="note">
+    <b>왜 안전한가요?</b> 파일은 어떤 서버로도 전송되지 않습니다. 브라우저 안의 JavaScript가 PDF 구조를 직접 읽어 새 PDF를 조립합니다.<br>
+    · 암호가 걸린 PDF는 열 수 없습니다. · 아주 오래된 일부 PDF나 특수 폰트를 쓰는 문서는 결과가 달라질 수 있습니다.
+  </p>
+  <p class="foot">외부 라이브러리 0개 · 오프라인 동작</p>
+</div>
+<div id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(s){ return document.querySelector(s); };
+  var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  var toastEl = $('#toast'), tt;
+  function toast(m){ toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(tt); tt = setTimeout(function(){ toastEl.classList.remove('show'); }, 1900); }
+  $('#themeBtn').addEventListener('click', function(){
+    var cur = document.documentElement.getAttribute('data-theme');
+    var next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try{ localStorage.setItem('pt-theme', next); }catch(e){}
+  });
+  function kb(n){ return n < 1024*1024 ? (n/1024).toFixed(0) + ' KB' : (n/1024/1024).toFixed(2) + ' MB'; }
+  function escapeHtml(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+  /* ============ ENGINE START (순수 PDF 엔진 · DOM 비의존) ============ */
+  /* ============ 바이트 ↔ 문자열 (latin1, 1:1) ============ */
+  function bytesToLatin1(u8){
+    var out = '', CH = 0x8000;
+    for(var i=0;i<u8.length;i+=CH){ out += String.fromCharCode.apply(null, u8.subarray(i, i+CH)); }
+    return out;
+  }
+  function latin1ToBytes(s){
+    var u8 = new Uint8Array(s.length);
+    for(var i=0;i<s.length;i++) u8[i] = s.charCodeAt(i) & 0xff;
+    return u8;
+  }
+
+  /* ============ 압축 해제 ============ */
+  async function inflate(u8){
+    if(typeof DecompressionStream === 'undefined') throw new Error('이 브라우저는 압축 해제를 지원하지 않습니다');
+    var formats = ['deflate','deflate-raw'];
+    var lastErr = null;
+    for(var i=0;i<formats.length;i++){
+      try{
+        var ds = new DecompressionStream(formats[i]);
+        var stream = new Blob([u8]).stream().pipeThrough(ds);
+        var buf = await new Response(stream).arrayBuffer();
+        return new Uint8Array(buf);
+      }catch(e){ lastErr = e; }
+    }
+    throw lastErr || new Error('압축 해제 실패');
+  }
+
+  /* ============ PDF 파서 ============ */
+  function parsePdf(bytes){
+    var text = bytesToLatin1(bytes);
+    if(text.indexOf('%PDF') < 0) throw new Error('PDF 파일이 아닙니다');
+    if(/\/Encrypt\s*<<|\/Encrypt\s+\d+\s+\d+\s+R/.test(text)) throw new Error('암호가 걸린 PDF입니다 (지원하지 않음)');
+
+    var objects = new Map();
+    var re = /(\d+)[ \t\r\n]+(\d+)[ \t\r\n]+obj/g;
+    var pos = 0, guard = 0;
+    while(guard++ < 300000){
+      re.lastIndex = pos;
+      var m = re.exec(text);
+      if(!m) break;
+      var num = parseInt(m[1], 10);
+      var p = m.index + m[0].length;
+      var win = text.slice(p, Math.min(text.length, p + 400000));
+      var iEnd = win.indexOf('endobj');
+      var sm = /stream\r?\n/.exec(win);
+      var dictText, streamStr = null, endPos;
+      if(sm && (iEnd < 0 || sm.index < iEnd)){
+        dictText = win.slice(0, sm.index);
+        var dataStart = p + sm.index + sm[0].length;
+        var dataEnd = -1;
+        var lenM = /\/Length\s+(\d+)(\s+\d+\s+R)?/.exec(dictText);
+        if(lenM && !lenM[2]){
+          var cand = dataStart + parseInt(lenM[1], 10);
+          var tail = text.slice(cand, cand + 30);
+          if(/^[\r\n\s]*endstream/.test(tail)) dataEnd = cand;
+        }
+        if(dataEnd < 0){
+          var es = text.indexOf('endstream', dataStart);
+          dataEnd = (es < 0) ? text.length : es;
+          while(dataEnd > dataStart && (text.charAt(dataEnd-1) === '\n' || text.charAt(dataEnd-1) === '\r')) dataEnd--;
+        }
+        streamStr = text.slice(dataStart, dataEnd);
+        var ao = text.indexOf('endobj', dataEnd);
+        endPos = (ao < 0) ? dataEnd : ao + 6;
+      } else {
+        var ei = (iEnd < 0) ? win.length : iEnd;
+        dictText = win.slice(0, ei);
+        endPos = p + ei + 6;
+      }
+      objects.set(num, {num:num, dict:dictText.trim(), stream:streamStr});
+      pos = endPos;
+    }
+    if(!objects.size) throw new Error('PDF 구조를 읽지 못했습니다');
+    return {objects: objects, text: text};
+  }
+
+  function numField(dict, key){
+    var m = new RegExp('/' + key + '\\s+([-\\d.]+)').exec(dict);
+    return m ? parseFloat(m[1]) : null;
+  }
+  function refField(dict, key){
+    var m = new RegExp('/' + key + '\\s+(\\d+)\\s+\\d+\\s+R').exec(dict);
+    return m ? parseInt(m[1], 10) : null;
+  }
+  function isType(dict, t){
+    return new RegExp('/Type\\s*/' + t + '(?![A-Za-z])').test(dict);
+  }
+
+  async function decodeObjectStream(doc, o){
+    var n = numField(o.dict, 'N'), first = numField(o.dict, 'First');
+    if(!n || first == null) return;
+    var raw;
+    try{ raw = await inflate(latin1ToBytes(o.stream)); }catch(e){ return; }
+    var s = bytesToLatin1(raw);
+    var head = s.slice(0, first).trim().split(/\s+/);
+    for(var i=0;i<n;i++){
+      var onum = parseInt(head[i*2], 10);
+      var off = parseInt(head[i*2+1], 10);
+      if(!isFinite(onum) || !isFinite(off)) continue;
+      var start = first + off;
+      var nextStart = (i+1 < n) ? first + parseInt(head[(i+1)*2+1], 10) : s.length;
+      var body = s.slice(start, nextStart).replace(/endobj\s*$/, '').trim();
+      if(body && !doc.objects.has(onum)) doc.objects.set(onum, {num:onum, dict:body, stream:null, compressed:true});
+    }
+  }
+
+  async function expandObjectStreams(doc){
+    var list = Array.from(doc.objects.values());
+    for(var i=0;i<list.length;i++){
+      var o = list[i];
+      if(!o.stream) continue;
+      if(isType(o.dict, 'ObjStm')) await decodeObjectStream(doc, o);
+    }
+  }
+
+  function kidsOf(dict){
+    var m = /\/Kids\s*\[([^\]]*)\]/.exec(dict);
+    if(!m) return [];
+    var out = [], re = /(\d+)\s+\d+\s+R/g, mm;
+    while((mm = re.exec(m[1]))) out.push(parseInt(mm[1], 10));
+    return out;
+  }
+
+  function pageSize(pageDict, doc){
+    var mb = /\/MediaBox\s*\[\s*([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s*\]/.exec(pageDict);
+    if(!mb){
+      var pref = refField(pageDict, 'MediaBox');
+      if(pref != null && doc.objects.has(pref)){
+        mb = /\[\s*([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s*\]/.exec(doc.objects.get(pref).dict);
+      }
+    }
+    if(!mb){
+      var parent = refField(pageDict, 'Parent');
+      if(parent != null && doc.objects.has(parent)){
+        return pageSize(doc.objects.get(parent).dict, doc);
+      }
+      return {w:595, h:842};
+    }
+    return {w:Math.abs(parseFloat(mb[3]) - parseFloat(mb[1])), h:Math.abs(parseFloat(mb[4]) - parseFloat(mb[2]))};
+  }
+
+  function collectPages(doc){
+    var pages = [];
+    var root = null;
+    // 1) Catalog → Pages
+    var cat = null;
+    doc.objects.forEach(function(o){ if(!cat && isType(o.dict, 'Catalog')) cat = o; });
+    if(cat){
+      var pr = refField(cat.dict, 'Pages');
+      if(pr != null && doc.objects.has(pr)) root = doc.objects.get(pr);
+    }
+    // 2) Parent 없는 Pages
+    if(!root){
+      doc.objects.forEach(function(o){ if(!root && isType(o.dict, 'Pages') && refField(o.dict, 'Parent') == null) root = o; });
+    }
+    var seen = {};
+    (function walk(node, depth){
+      if(!node || depth > 40) return;
+      if(seen[node.num]) return;
+      seen[node.num] = 1;
+      if(isType(node.dict, 'Page')){
+        var sz = pageSize(node.dict, doc);
+        pages.push({num:node.num, w:sz.w, h:sz.h});
+        return;
+      }
+      kidsOf(node.dict).forEach(function(k){ walk(doc.objects.get(k), depth+1); });
+    })(root, 0);
+    // 3) 폴백: 번호순 페이지 스캔
+    if(!pages.length){
+      var arr = [];
+      doc.objects.forEach(function(o){ if(isType(o.dict, 'Page')) arr.push(o); });
+      arr.sort(function(a,b){ return a.num - b.num; });
+      arr.forEach(function(o){ var sz = pageSize(o.dict, doc); pages.push({num:o.num, w:sz.w, h:sz.h}); });
+    }
+    return pages;
+  }
+
+  /* ---------- PDF 조립 (순수 함수: DOM 사용 안 함) ---------- */
+  function renumberRefs(dict, offset){
+    return dict.replace(/(\d+)[ \t\r\n]+(\d+)[ \t\r\n]+R\b/g, function(all, n, g){
+      return (parseInt(n,10) + offset) + ' ' + g + ' R';
+    });
+  }
+  function stripParent(dict){
+    return dict.replace(/\/Parent\s+\d+\s+\d+\s+R/g, '');
+  }
+
+  function serializePdf(total, objMap){
+    var out = '%PDF-1.7\n%\xE2\xE3\xCF\xD3\n';
+    var offsets = new Array(total);
+    for(var num = 1; num < total; num++){
+      var o = objMap.get(num);
+      if(!o) continue;
+      offsets[num] = out.length;
+      out += num + ' 0 obj\n' + o.dict;
+      if(o.stream != null){
+        out += '\nstream\n' + o.stream + '\nendstream';
+      }
+      out += '\nendobj\n';
+    }
+    var xrefPos = out.length;
+    out += 'xref\n0 ' + total + '\n';
+    out += '0000000000 65535 f \n';
+    for(var i=1;i<total;i++){
+      if(offsets[i] != null){
+        var s = String(offsets[i]);
+        while(s.length < 10) s = '0' + s;
+        out += s + ' 00000 n \n';
+      } else {
+        out += '0000000000 00000 f \n';
+      }
+    }
+    out += 'trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF\n';
+    return latin1ToBytes(out);
+  }
+
+  /* q: [{docId, pageIdx}]  ds: [{id, kind, doc, pages, iw, ih, jpegBytes}] */
+  function buildPdf(q, ds){
+    if(!q || !q.length) return null;
+    function find(id){ for(var i=0;i<ds.length;i++){ if(ds[i].id === id) return ds[i]; } return null; }
+
+    var objMap = new Map();
+    var offsets = new Map();     // docId -> offset
+
+    // 1) 문서별 객체 번호 공간 예약
+    var next = 3;
+    var used = {};
+    q.forEach(function(it){
+      if(used[it.docId]) return;
+      used[it.docId] = true;
+      var d = find(it.docId);
+      if(d && d.kind === 'pdf'){
+        var maxNum = 0;
+        d.doc.objects.forEach(function(o){ if(o.num > maxNum) maxNum = o.num; });
+        var offset = next - 1;
+        offsets.set(d.id, offset);
+        next = Math.max(next, offset + maxNum + 1);
+      }
+    });
+
+    // 2) PDF 소스 객체 복사 (참조 번호 재매핑)
+    ds.forEach(function(d){
+      if(d.kind !== 'pdf' || !offsets.has(d.id)) return;
+      var offset = offsets.get(d.id);
+      d.doc.objects.forEach(function(o){
+        if(isType(o.dict, 'ObjStm') || isType(o.dict, 'XRef')) return;
+        var dict = renumberRefs(o.dict, offset);
+        dict = dict.replace(new RegExp('/Length\\s+\\d+(\\s+\\d+\\s+R)?', 'g'), function(){
+          return '/Length ' + (o.stream != null ? o.stream.length : 0);
+        });
+        objMap.set(offset + o.num, {dict: dict, stream: o.stream});
+      });
+    });
+
+    // 3) 선택한 페이지의 Parent를 새 Pages 루트로
+    var pageRefs = [];
+    q.forEach(function(it){
+      var d = find(it.docId);
+      if(!d || d.kind !== 'pdf') return;
+      var offset = offsets.get(d.id);
+      var pg = d.pages[it.pageIdx];
+      if(!pg) return;
+      var key = offset + pg.num;
+      var entry = objMap.get(key);
+      if(!entry) return;
+      entry.dict = stripParent(entry.dict).replace(/\s*$/, '') + ' /Parent 2 0 R';
+      if(pageRefs.indexOf(key) < 0) pageRefs.push(key);
+    });
+
+    // 4) 이미지 → A4 페이지
+    var imgPageNum = next;
+    q.forEach(function(it){
+      var d = find(it.docId);
+      if(!d || d.kind !== 'image' || !d.jpegBytes) return;
+      var A4W = 595.28, A4H = 841.89, M = 24;
+      var availW = A4W - M*2, availH = A4H - M*2;
+      var scale = Math.min(availW / (d.iw || 1), availH / (d.ih || 1));
+      var rw = (d.iw || 1) * scale, rh = (d.ih || 1) * scale;
+      var x = (A4W - rw) / 2, y = (A4H - rh) / 2;
+      var imgNum = imgPageNum++, contNum = imgPageNum++, pageNum = imgPageNum++;
+      var jpegLatin1 = bytesToLatin1(d.jpegBytes);
+      objMap.set(imgNum, {
+        dict: '<< /Type /XObject /Subtype /Image /Width ' + d.iw + ' /Height ' + d.ih +
+              ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpegLatin1.length + ' >>',
+        stream: jpegLatin1
+      });
+      var content = 'q ' + rw.toFixed(2) + ' 0 0 ' + rh.toFixed(2) + ' ' + x.toFixed(2) + ' ' + y.toFixed(2) + ' cm /Im0 Do Q';
+      objMap.set(contNum, {dict: '<< /Length ' + content.length + ' >>', stream: content});
+      objMap.set(pageNum, {
+        dict: '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + A4W + ' ' + A4H + '] ' +
+              '/Resources << /XObject << /Im0 ' + imgNum + ' 0 R >> /ProcSet [/PDF /ImageC] >> ' +
+              '/Contents ' + contNum + ' 0 R >>',
+        stream: null
+      });
+      pageRefs.push(pageNum);
+    });
+
+    var total = Math.max(next, imgPageNum);
+
+    // 5) Catalog + Pages 루트
+    objMap.set(1, {dict: '<< /Type /Catalog /Pages 2 0 R >>', stream: null});
+    objMap.set(2, {dict: '<< /Type /Pages /Count ' + pageRefs.length + ' /Kids [' +
+        pageRefs.map(function(r){ return r + ' 0 R'; }).join(' ') + '] >>', stream: null});
+
+    return serializePdf(total, objMap);
+  }
+
+  /* ============ ENGINE END ============ */
+
+  /* ============ 문서 레지스트리 ============ */
+  var docs = [];      // {id, name, kind:'pdf'|'image', size, doc, pages:[], bytes, imgUrl, w,h}
+  var queue = [];     // {docId, pageIdx}
+  var seq = 1;
+
+  function docById(id){ for(var i=0;i<docs.length;i++) if(docs[i].id === id) return docs[i]; return null; }
+
+  async function addFiles(fileList){
+    var arr = Array.prototype.slice.call(fileList);
+    if(!arr.length) return;
+    for(var i=0;i<arr.length;i++){
+      var f = arr[i];
+      try{
+        if(f.type === 'application/pdf' || /\.pdf$/i.test(f.name)){
+          var buf = new Uint8Array(await f.arrayBuffer());
+          var parsed = parsePdf(buf);
+          await expandObjectStreams(parsed);
+          var pages = collectPages(parsed);
+          if(!pages.length) throw new Error('페이지를 찾지 못했습니다');
+          var d = {id: seq++, name: f.name, kind:'pdf', size: f.size, doc: parsed, pages: pages};
+          docs.push(d);
+          pages.forEach(function(_, idx){ queue.push({docId:d.id, pageIdx:idx}); });
+        } else if(f.type.indexOf('image/') === 0){
+          var img = await loadImg(f);
+          var d2 = {id: seq++, name: f.name, kind:'image', size: f.size, imgUrl: img.url, iw: img.w, ih: img.h, pages:[{w:595, h:842}]};
+          docs.push(d2);
+          queue.push({docId:d2.id, pageIdx:0});
+        } else {
+          toast('지원하지 않는 파일: ' + f.name);
+        }
+      }catch(err){
+        toast('⚠️ ' + f.name + ' — ' + (err.message || '읽기 실패'));
+      }
+    }
+    renderFiles(); renderQueue(); renderExtractSelect();
+  }
+
+  function loadImg(file){
+    return new Promise(function(res, rej){
+      var url = URL.createObjectURL(file);
+      var im = new Image();
+      im.onload = function(){ res({url:url, w:im.naturalWidth, h:im.naturalHeight, img:im, file:file}); };
+      im.onerror = function(){ URL.revokeObjectURL(url); rej(new Error('이미지를 읽을 수 없습니다')); };
+      im.src = url;
+    });
+  }
+
+  function renderFiles(){
+    var el = $('#fileList');
+    var html = '';
+    docs.forEach(function(d){
+      html += '<div class="frow"><span>' + (d.kind === 'pdf' ? '📄' : '🖼️') + '</span>' +
+        '<span class="nm">' + escapeHtml(d.name) + '</span>' +
+        '<span class="mt">' + (d.kind === 'pdf' ? (d.pages.length + '페이지 · ') : '이미지 · ') + kb(d.size) + '</span>' +
+        '<button class="x" data-del-doc="' + d.id + '" title="빼기">✕</button></div>';
+    });
+    el.innerHTML = html;
+  }
+
+  $('#fileList').addEventListener('click', function(e){
+    var t = e.target.closest('button[data-del-doc]');
+    if(!t) return;
+    var id = parseInt(t.getAttribute('data-del-doc'), 10);
+    docs = docs.filter(function(d){ return d.id !== id; });
+    queue = queue.filter(function(q){ return q.docId !== id; });
+    renderFiles(); renderQueue(); renderExtractSelect();
+  });
+
+  /* ---------- 업로드 UI ---------- */
+  var drop = $('#drop'), input = $('#fileInput');
+  drop.addEventListener('click', function(){ input.click(); });
+  ['dragenter','dragover'].forEach(function(ev){
+    drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add('over'); });
+  });
+  ['dragleave','drop'].forEach(function(ev){
+    drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove('over'); });
+  });
+  drop.addEventListener('drop', function(e){
+    if(e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files);
+  });
+  input.addEventListener('change', function(){ addFiles(input.files); input.value = ''; });
+
+  /* ---------- 페이지 목록 ---------- */
+  function pageLabel(item){
+    var d = docById(item.docId);
+    if(!d) return '?';
+    if(d.kind === 'image'){
+      var ext = (d.name.split('.').pop() || '').toUpperCase();
+      return d.name + ' · ' + ext;
+    }
+    return d.name + ' p.' + (item.pageIdx + 1);
+  }
+  function pageSizeOf(item){
+    var d = docById(item.docId);
+    if(!d) return '';
+    if(d.kind === 'image') return d.iw + '×' + d.ih + 'px';
+    var pg = d.pages[item.pageIdx];
+    if(!pg) return '';
+    var isA4 = Math.abs(pg.w - 595) < 6 && Math.abs(pg.h - 842) < 6;
+    return (isA4 ? 'A4' : Math.round(pg.w) + '×' + Math.round(pg.h) + 'pt');
+  }
+
+  function renderQueue(){
+    var card = $('#queueCard'), gridEl = $('#pageGrid');
+    $('#buildCard').style.display = queue.length ? '' : 'none';
+    if(!queue.length){ card.style.display = 'none'; gridEl.innerHTML = ''; $('#qCount').textContent = '0페이지'; return; }
+    card.style.display = '';
+    $('#qCount').textContent = queue.length + '페이지';
+    var html = '';
+    queue.forEach(function(it, i){
+      var d = docById(it.docId);
+      var thumb = '';
+      if(d && d.kind === 'image') thumb = '<img src="' + d.imgUrl + '" alt="" />';
+      else thumb = '📄 p.' + (it.pageIdx + 1);
+      html += '<div class="pg">' +
+        '<span class="no">' + (i+1) + '</span>' +
+        '<div class="thumb">' + thumb + '</div>' +
+        '<div class="nm" title="' + escapeHtml(pageLabel(it)) + '">' + escapeHtml(pageLabel(it)) + '</div>' +
+        '<div class="sz">' + pageSizeOf(it) + '</div>' +
+        '<div class="ops">' +
+          '<button data-mv="-1" data-i="' + i + '"' + (i === 0 ? ' disabled' : '') + '>◀</button>' +
+          '<button data-mv="1" data-i="' + i + '"' + (i === queue.length-1 ? ' disabled' : '') + '>▶</button>' +
+          '<button data-rm="' + i + '">✕</button>' +
+        '</div></div>';
+    });
+    gridEl.innerHTML = html;
+  }
+
+  $('#pageGrid').addEventListener('click', function(e){
+    var b = e.target.closest('button');
+    if(!b) return;
+    var mv = b.getAttribute('data-mv'), rm = b.getAttribute('data-rm');
+    if(rm !== null && rm !== undefined){
+      queue.splice(parseInt(rm,10), 1);
+    } else if(mv){
+      var i = parseInt(b.getAttribute('data-i'),10);
+      var j = i + parseInt(mv,10);
+      if(j < 0 || j >= queue.length) return;
+      var tmp = queue[i]; queue[i] = queue[j]; queue[j] = tmp;
+    }
+    renderQueue();
+  });
+
+  $('#resetQueue').addEventListener('click', function(){
+    queue = [];
+    docs.forEach(function(d){
+      d.pages.forEach(function(_, idx){ queue.push({docId:d.id, pageIdx:idx}); });
+    });
+    renderQueue();
+    toast('전체 페이지를 다시 넣었어요');
+  });
+  $('#reverseQueue').addEventListener('click', function(){
+    queue.reverse(); renderQueue();
+  });
+
+  /* ============ PDF 작성 (UI 래퍼) ============ */
+
+  /* 이미지 → JPEG 변환 (PDF 삽입용) */
+  function imageToJpeg(d){
+    return new Promise(function(res, rej){
+      var im = new Image();
+      im.onload = function(){
+        var cv = document.createElement('canvas');
+        cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+        var ctx = cv.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0,0,cv.width,cv.height);
+        ctx.drawImage(im, 0, 0);
+        cv.toBlob(function(b){
+          if(!b){ rej(new Error('변환 실패')); return; }
+          b.arrayBuffer().then(function(ab){ res(new Uint8Array(ab)); }, rej);
+        }, 'image/jpeg', 0.92);
+      };
+      im.onerror = function(){ rej(new Error('이미지를 불러올 수 없습니다')); };
+      im.src = d.imgUrl;
+    });
+  }
+
+  $('#buildBtn').addEventListener('click', async function(){
+    var btn = this;
+    var msg = $('#buildMsg');
+    msg.innerHTML = '';
+    btn.disabled = true;
+    var prog = $('#prog'); prog.classList.add('on');
+    var bar = prog.querySelector('i'); bar.style.width = '20%';
+    try{
+      // 이미지 미리 변환
+      for(var i=0;i<docs.length;i++){
+        var d = docs[i];
+        if(d.kind === 'image' && !d.jpegBytes){ d.jpegBytes = await imageToJpeg(d); }
+      }
+      bar.style.width = '55%';
+      var bytes = buildPdf(queue, docs);
+      bar.style.width = '85%';
+      if(!bytes) throw new Error('페이지가 없습니다');
+      var blob = new Blob([bytes], {type:'application/pdf'});
+      var url = URL.createObjectURL(blob);
+      var name = ($('#outName').value || '합친문서').replace(/[\\/:*?"<>|]/g, '') + '.pdf';
+      msg.innerHTML = '<div class="dl"><span>✅</span><div><div class="big">' + escapeHtml(name) + '</div>' +
+        '<div style="font-size:11px;color:var(--muted);margin-top:2px">' + pageRefsLabel() + ' · ' + kb(blob.size) + '</div></div>' +
+        '<a class="btn primary" style="margin-left:auto;text-decoration:none;display:inline-block" href="' + url + '" download="' + escapeHtml(name) + '">다운로드</a></div>';
+      bar.style.width = '100%';
+      toast('PDF가 만들어졌어요');
+    }catch(err){
+      msg.innerHTML = '<div class="msg err">⚠️ ' + escapeHtml(err.message || 'PDF 생성 실패') + '<br>' +
+        '일부 PDF는 구조가 달라 실패할 수 있습니다. 다른 파일로 시도해 보세요.</div>';
+    }finally{
+      btn.disabled = false;
+      setTimeout(function(){ prog.classList.remove('on'); bar.style.width = '0'; }, 600);
+    }
+  });
+  function pageRefsLabel(){ return queue.length + '페이지'; }
+
+  /* ============ 이미지 추출 ============ */
+  function renderExtractSelect(){
+    var sel = $('#extractSelect');
+    var pdfs = docs.filter(function(d){ return d.kind === 'pdf'; });
+    $('#extractCard').style.display = pdfs.length ? '' : 'none';
+    sel.innerHTML = pdfs.map(function(d){
+      return '<option value="' + d.id + '">' + escapeHtml(d.name) + ' (' + d.pages.length + 'p)</option>';
+    }).join('') || '<option value="">PDF 없음</option>';
+  }
+
+  $('#extractBtn').addEventListener('click', async function(){
+    var id = parseInt($('#extractSelect').value, 10);
+    var d = docById(id);
+    var msg = $('#extractMsg'), grid = $('#imgGrid');
+    grid.innerHTML = '';
+    if(!d){ msg.innerHTML = '<div class="msg err">PDF를 먼저 올려주세요.</div>'; return; }
+    msg.innerHTML = '<div class="msg ok">찾는 중…</div>';
+    var found = [];
+    d.doc.objects.forEach(function(o){
+      if(!/\/Subtype\s*\/Image/.test(o.dict) || o.stream == null) return;
+      found.push(o);
+    });
+    if(!found.length){
+      msg.innerHTML = '<div class="msg err">이 PDF에는 추출할 수 있는 이미지 스트림이 없습니다.<br>(벡터 도형·텍스트만 있는 문서일 수 있어요)</div>';
+      return;
+    }
+    var html = '';
+    for(var i=0;i<found.length && i<40;i++){
+      var o = found[i];
+      var dict = o.dict;
+      var w = numField(dict, 'Width') || 0, h = numField(dict, 'Height') || 0;
+      var isDCT = /\/DCTDecode/.test(dict);
+      var isFlate = /\/FlateDecode/.test(dict);
+      var cs = /\/DeviceGray/.test(dict) ? 'gray' : (/\/DeviceCMYK/.test(dict) ? 'cmyk' : 'rgb');
+      var label = Math.round(w) + '×' + Math.round(h) + ' · ' + (isDCT ? 'JPG' : (isFlate ? 'Flate' : '기타'));
+      var thumb = '', dlAttr = '';
+      try{
+        if(isDCT){
+          var url = URL.createObjectURL(new Blob([latin1ToBytes(o.stream)], {type:'image/jpeg'}));
+          thumb = '<img src="' + url + '" alt="" />';
+          dlAttr = 'data-jpg="' + url + '" data-nm="image-p' + (i+1) + '.jpg"';
+        } else if(isFlate && cs !== 'cmyk'){
+          var raw = await inflate(latin1ToBytes(o.stream));
+          var need = w * h * (cs === 'gray' ? 1 : 3);
+          if(raw.length >= need){
+            var cv = document.createElement('canvas');
+            cv.width = w; cv.height = h;
+            var ctx = cv.getContext('2d');
+            var idata = ctx.createImageData(w, h);
+            var px = idata.data;
+            if(cs === 'gray'){
+              for(var p=0;p<w*h;p++){ var g = raw[p]; px[p*4] = g; px[p*4+1] = g; px[p*4+2] = g; px[p*4+3] = 255; }
+            } else {
+              for(var q=0;q<w*h;q++){ px[q*4] = raw[q*3]; px[q*4+1] = raw[q*3+1]; px[q*4+2] = raw[q*3+2]; px[q*4+3] = 255; }
+            }
+            ctx.putImageData(idata, 0, 0);
+            var purl = cv.toDataURL('image/png');
+            thumb = '<img src="' + purl + '" alt="" />';
+            dlAttr = 'data-jpg="' + purl + '" data-nm="image-p' + (i+1) + '.png"';
+          }
+        }
+      }catch(e){ thumb = ''; }
+      html += '<div class="img"><div class="box">' + (thumb || '<span style="font-size:10px;color:var(--muted)">미리보기 없음</span>') + '</div>' +
+        '<div class="m">' + label + '</div>' +
+        (dlAttr ? '<button class="btn sm" ' + dlAttr + ' style="width:100%">저장</button>' : '<div style="font-size:10px;color:var(--muted)">변환 불가</div>') +
+        '</div>';
+    }
+    grid.innerHTML = html;
+    msg.innerHTML = '<div class="msg ok">이미지 ' + found.length + '개를 찾았습니다' + (found.length > 40 ? ' (앞 40개 표시)' : '') + '</div>';
+  });
+
+  $('#imgGrid').addEventListener('click', function(e){
+    var b = e.target.closest('button[data-jpg]');
+    if(!b) return;
+    var a = document.createElement('a');
+    a.href = b.getAttribute('data-jpg');
+    a.download = b.getAttribute('data-nm') || 'image.png';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  });
+
+  renderQueue();
+})();
+</script>
+</body>
+</html>

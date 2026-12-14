@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>🍻 1차·2차 N빵 정산기</title>
+<script>try{var s=localStorage.getItem('pt-theme');if(!s){s=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}document.documentElement.setAttribute('data-theme',s);}catch(e){}</script>
+<style>
+  :root{
+    --bg:#0d0f18;--surface:#151827;--surface2:#1d2133;--ink:#eef1f8;--muted:#98a0b8;
+    --line:#282e44;--accent:#7c9cff;--accent2:#22d3ee;--gold:#fbbf24;--ok:#34d399;--bad:#fb7185;
+    --shadow:0 16px 36px rgba(0,0,0,.42);
+  }
+  html[data-theme="light"]{
+    --bg:#f5f6fb;--surface:#ffffff;--surface2:#f1f3fa;--ink:#171b2b;--muted:#6a7391;
+    --line:#e3e7f2;--accent:#3b5bdb;--accent2:#0e7490;--gold:#b45309;--ok:#047857;--bad:#be123c;
+    --shadow:0 12px 28px rgba(40,50,90,.10);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);min-height:100dvh;
+    font-family:'Pretendard',-apple-system,BlinkMacSystemFont,system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+    line-height:1.5;-webkit-text-size-adjust:100%}
+  a{color:inherit}
+  .topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;padding:10px 14px;
+    background:color-mix(in srgb,var(--bg) 84%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .back{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-size:13px;font-weight:700;color:var(--muted);
+    padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);white-space:nowrap}
+  .back:hover{color:var(--ink);border-color:var(--accent)}
+  .brand{font-size:14.5px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .top-actions{margin-left:auto;display:flex;gap:6px}
+  .icon-btn{width:36px;height:36px;border-radius:11px;border:1px solid var(--line);background:var(--surface);
+    color:var(--ink);font-size:15px;cursor:pointer;display:grid;place-items:center}
+  .icon-btn:hover{border-color:var(--accent)}
+  .wrap{max-width:1000px;margin:0 auto;padding:16px 14px 60px}
+  .lead{font-size:13px;color:var(--muted);margin:2px 0 16px;line-height:1.65}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
+  .card h2{margin:0 0 4px;font-size:16px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .card .sub{font-size:12px;color:var(--muted);margin:0 0 13px}
+  textarea{width:100%;min-height:74px;resize:vertical;border:1px solid var(--line);background:var(--surface2);color:var(--ink);
+    border-radius:12px;padding:11px;font-size:14px;line-height:1.6;font-family:inherit;outline:none}
+  textarea:focus{border-color:var(--accent)}
+  .field{display:flex;flex-direction:column;gap:6px;margin-bottom:11px}
+  .field label{font-size:11.5px;font-weight:800;color:var(--muted)}
+  input[type=text],input[type=number]{width:100%;border:1px solid var(--line);background:var(--surface2);color:var(--ink);
+    border-radius:11px;padding:11px 12px;font-size:15px;font-weight:800;font-family:inherit;outline:none;
+    font-variant-numeric:tabular-nums}
+  input:focus{border-color:var(--accent)}
+  .btn{border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:11px;padding:10px 14px;
+    font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#08122c;border-color:transparent}
+  html[data-theme="light"] .btn.primary{color:#fff}
+  .btn.sm{padding:7px 11px;font-size:11.5px;border-radius:9px}
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .round{background:var(--surface2);border:1px solid var(--line);border-radius:15px;padding:13px;margin-bottom:11px}
+  .round .top{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+  .round .title{flex:0 0 92px}
+  .round .amt{flex:1;min-width:120px}
+  .round .top input{font-size:14px;padding:9px 10px}
+  .round .del{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:9px;
+    width:34px;height:34px;cursor:pointer;font-size:13px}
+  .round .del:hover{color:var(--bad);border-color:var(--bad)}
+  .people{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 6px}
+  .pchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);
+    color:var(--muted);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:800;cursor:pointer;user-select:none}
+  .pchip.on{background:color-mix(in srgb,var(--accent) 22%,var(--surface));color:var(--ink);
+    border-color:color-mix(in srgb,var(--accent) 60%,var(--line))}
+  .pchip .noDrink{font-size:11px;opacity:.9;padding-left:2px;border-left:1px solid color-mix(in srgb,var(--ink) 18%,transparent);margin-left:2px}
+  .pchip.nod{background:color-mix(in srgb,var(--gold) 22%,var(--surface));border-color:color-mix(in srgb,var(--gold) 55%,var(--line))}
+  .drinkrow{display:flex;align-items:center;gap:9px;font-size:11.5px;color:var(--muted);font-weight:700;margin-top:6px}
+  .drinkrow input[type=range]{flex:1;accent-color:var(--accent)}
+  .drinkrow b{color:var(--ink);font-size:12px}
+  table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+  th,td{padding:9px 8px;text-align:right;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left}
+  thead th{font-size:10.5px;color:var(--muted);font-weight:800}
+  tbody tr.total{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+  tbody td.tot{font-weight:900}
+  .tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:13px}
+  .tblwrap table{min-width:420px}
+  .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:12px}
+  @media (max-width:600px){.sum{grid-template-columns:1fr}}
+  .mini{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .mini .t{font-size:10.5px;font-weight:800;color:var(--muted);margin-bottom:4px}
+  .mini .n{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums}
+  .kakao{width:100%;min-height:180px;background:var(--surface2);border:1px solid var(--line);border-radius:13px;
+    padding:12px;font-size:13px;line-height:1.75;color:var(--ink);font-family:inherit;resize:vertical;outline:none;white-space:pre-wrap}
+  .note{font-size:11.5px;line-height:1.72;color:var(--muted);margin:12px 0 0;padding:11px 12px;border-radius:11px;
+    background:var(--surface2);border:1px dashed var(--line)}
+  .note b{color:var(--ink)}
+  .foot{text-align:center;font-size:11px;color:var(--muted);margin-top:18px;line-height:1.8}
+  #toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,14px);background:#101426;color:#fff;
+    border:1px solid #333a56;padding:10px 16px;border-radius:999px;font-size:12.5px;font-weight:800;opacity:0;
+    pointer-events:none;transition:.22s;z-index:80}
+  html[data-theme="light"] #toast{background:#1f2438}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a class="back" href="../index.html">← 메인으로</a>
+  <div class="brand">🍻 1차·2차 N빵 정산기</div>
+  <div class="top-actions"><button class="icon-btn" id="themeBtn" title="테마 전환">🌗</button></div>
+</div>
+
+<div class="wrap">
+  <p class="lead">1차는 6명, 2차는 3명. 술 안 마신 사람은 술값 빼고. <b>차수마다 인원이 달라도</b> 정확하게 나눠 드립니다.</p>
+
+  <section class="card">
+    <h2>1️⃣ 누가 왔나요?</h2>
+    <p class="sub">이름을 쉼표나 줄바꿈으로 구분해 넣으세요. 차수별로 참석자를 다시 체크할 수 있습니다.</p>
+    <textarea id="roster" placeholder="지민, 수아, 도윤, 하린, 준호"></textarea>
+    <div class="btnrow">
+      <button class="btn sm" id="applyRoster">이름 적용</button>
+      <button class="btn sm" id="demoBtn">예시로 채우기</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>2️⃣ 차수별 결제 내역</h2>
+    <p class="sub">이름을 눌러 참석/불참을 바꾸고, 🍻 를 눌러 “술 안 마심”으로 표시하세요.</p>
+    <div id="rounds"></div>
+    <div class="btnrow">
+      <button class="btn" id="addRound">+ 차수 추가</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>3️⃣ 정산 결과</h2>
+    <div class="sum">
+      <div class="mini"><div class="t">총 결제액</div><div class="n" id="sTotal">0원</div></div>
+      <div class="mini"><div class="t">참여 인원</div><div class="n" id="sPeople">0명</div></div>
+      <div class="mini"><div class="t">1인 평균</div><div class="n" id="sAvg">0원</div></div>
+    </div>
+    <div class="tblwrap">
+      <table id="resultTable">
+        <thead><tr id="resHead"><th>이름</th><th>합계</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="note">금액은 <b>10원 단위</b>로 반올림했고, 반올림 오차는 가장 많이 낸 사람에게 반영했습니다.</p>
+  </section>
+
+  <section class="card">
+    <h2>4️⃣ 카톡에 붙여넣기</h2>
+    <p class="sub">그대로 복사해서 단톡방에 붙이면 끝.</p>
+    <div class="field">
+      <label>입금 계좌 (선택)</label>
+      <input type="text" id="account" placeholder="예) 카카오뱅크 3333-01-2345678 (지민)" />
+    </div>
+    <textarea class="kakao" id="kakaoText" readonly></textarea>
+    <div class="btnrow">
+      <button class="btn primary" id="copyBtn">📋 복사하기</button>
+      <button class="btn" id="shareBtn">공유하기</button>
+    </div>
+  </section>
+
+  <p class="foot">서버 전송 없음 · 새로고침하면 입력값이 사라집니다</p>
+</div>
+<div id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(s){ return document.querySelector(s); };
+  var fmt = function(n){ return Math.round(n).toLocaleString('ko-KR'); };
+  var won = function(n){ return fmt(n) + '원'; };
+  var toastEl = $('#toast'), tt;
+  function toast(m){ toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(tt); tt = setTimeout(function(){ toastEl.classList.remove('show'); }, 1700); }
+  $('#themeBtn').addEventListener('click', function(){
+    var cur = document.documentElement.getAttribute('data-theme');
+    var next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try{ localStorage.setItem('pt-theme', next); }catch(e){}
+  });
+
+  var people = [];
+  var rounds = [];
+
+  function newRound(title, amount){
+    return {title: title || ('1차'), amount: amount || 0, drink: 50, attend: {}, noDrink: {}, open: true};
+  }
+
+  function syncPeople(){
+    rounds.forEach(function(r){
+      people.forEach(function(p){
+        if(r.attend[p] === undefined) r.attend[p] = true;
+        if(r.noDrink[p] === undefined) r.noDrink[p] = false;
+      });
+    });
+  }
+
+  function parseRoster(){
+    var raw = $('#roster').value;
+    var names = raw.split(/[\n,、]+/).map(function(s){ return s.trim(); }).filter(Boolean);
+    var seen = {}, out = [];
+    names.forEach(function(n){
+      if(seen[n]) return;
+      seen[n] = 1; out.push(n);
+    });
+    people = out;
+    syncPeople();
+    render();
+  }
+
+  function render(){
+    var host = $('#rounds');
+    if(!people.length){
+      host.innerHTML = '<div class="note" style="margin:0">먼저 이름을 넣어 주세요.</div>';
+      renderResult();
+      return;
+    }
+    var html = '';
+    rounds.forEach(function(r, ri){
+      html += '<div class="round">' +
+        '<div class="top">' +
+          '<div class="title"><input type="text" data-r="' + ri + '" data-k="title" value="' + esc(r.title) + '" placeholder="1차" /></div>' +
+          '<div class="amt"><input type="number" data-r="' + ri + '" data-k="amount" value="' + (r.amount || '') + '" placeholder="결제 금액" inputmode="numeric" /></div>' +
+          '<button class="del" data-del="' + ri + '" title="차수 삭제">✕</button>' +
+        '</div>' +
+        '<div class="people">';
+      people.forEach(function(p){
+        var on = !!r.attend[p];
+        var nod = on && !!r.noDrink[p];
+        html += '<span class="pchip' + (on ? ' on' : '') + (nod ? ' nod' : '') + '">' +
+          '<span data-attend="' + ri + '" data-p="' + esc(p) + '">' + esc(p) + '</span>' +
+          (on ? '<span class="noDrink" data-drink="' + ri + '" data-p="' + esc(p) + '" title="술 안 마심 전환">' + (nod ? '🚫🍻' : '🍻') + '</span>' : '') +
+          '</span>';
+      });
+      html += '</div>';
+      html += '<div class="drinkrow"><span>술·안주 비중</span>' +
+        '<input type="range" min="0" max="100" step="5" value="' + r.drink + '" data-r="' + ri + '" data-k="drink" />' +
+        '<b>' + r.drink + '%</b></div>';
+      html += '</div>';
+    });
+    host.innerHTML = html || '<div class="note" style="margin:0">차수를 추가해 주세요.</div>';
+    renderResult();
+  }
+
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+  function compute(){
+    var totals = {};
+    people.forEach(function(p){ totals[p] = 0; });
+    var detail = [];   // [{title, amount, share:{name:amt}}]
+
+    rounds.forEach(function(r){
+      var amount = Number(r.amount) || 0;
+      var attendees = people.filter(function(p){ return r.attend[p]; });
+      if(!amount || !attendees.length){ detail.push({title:r.title, amount:amount, share:{}, count:attendees.length}); return; }
+      var noDrinkers = attendees.filter(function(p){ return r.noDrink[p]; });
+      var drinkers = attendees.filter(function(p){ return !r.noDrink[p]; });
+      var drinkPart = amount * (r.drink / 100);
+      var foodPart = amount - drinkPart;
+      var share = {};
+      attendees.forEach(function(p){ share[p] = 0; });
+
+      if(!noDrinkers.length || !drinkers.length){
+        // 전원 같게 나눔
+        var each = amount / attendees.length;
+        attendees.forEach(function(p){ share[p] = each; });
+      } else {
+        var foodEach = foodPart / attendees.length;
+        attendees.forEach(function(p){ share[p] += foodEach; });
+        var drinkEach = drinkPart / drinkers.length;
+        drinkers.forEach(function(p){ share[p] += drinkEach; });
+      }
+      attendees.forEach(function(p){ totals[p] += share[p]; });
+      detail.push({title:r.title, amount:amount, share:share, count:attendees.length});
+    });
+
+    // 10원 단위 반올림 + 오차 보정
+    var rounded = {}, sumRounded = 0, totalAmount = 0;
+    Object.keys(totals).forEach(function(p){
+      rounded[p] = Math.round(totals[p] / 10) * 10;
+      sumRounded += rounded[p];
+    });
+    rounds.forEach(function(r){ totalAmount += Number(r.amount) || 0; });
+    var gap = totalAmount - sumRounded;
+    if(gap !== 0){
+      var maxP = null, maxV = -1;
+      Object.keys(totals).forEach(function(p){ if(totals[p] > maxV){ maxV = totals[p]; maxP = p; } });
+      if(maxP) rounded[maxP] += gap;
+    }
+    return {totals: rounded, detail: detail, totalAmount: totalAmount};
+  }
+
+  function renderResult(){
+    var res = compute();
+    var head = '<th>이름</th>';
+    rounds.forEach(function(r){ head += '<th>' + esc(r.title || '차수') + '</th>'; });
+    head += '<th>합계</th>';
+    $('#resHead').innerHTML = head;
+
+    var active = people.filter(function(p){ return res.totals[p] > 0; });
+    $('#sTotal').textContent = won(res.totalAmount);
+    $('#sPeople').textContent = active.length + '명';
+    $('#sAvg').textContent = active.length ? won(res.totalAmount / active.length) : '0원';
+
+    var html = '';
+    people.forEach(function(p){
+      var row = '<tr><td>' + esc(p) + '</td>';
+      res.detail.forEach(function(d){
+        var v = d.share[p];
+        row += '<td>' + (v ? fmt(v) : '—') + '</td>';
+      });
+      row += '<td class="tot">' + (res.totals[p] ? won(res.totals[p]) : '—') + '</td></tr>';
+      html += row;
+    });
+    if(!people.length) html = '<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:16px">이름을 넣으면 계산됩니다</td></tr>';
+    $('#resultTable tbody').innerHTML = html;
+
+    renderKakao(res);
+  }
+
+  function renderKakao(res){
+    var lines = [];
+    var d = new Date();
+    lines.push('🍻 ' + (d.getMonth()+1) + '/' + d.getDate() + ' 모임 정산');
+    lines.push('');
+    rounds.forEach(function(r){
+      if(!Number(r.amount)) return;
+      var cnt = people.filter(function(p){ return r.attend[p]; }).length;
+      lines.push((r.title || '차수') + ' ' + won(r.amount) + ' (' + cnt + '명)');
+    });
+    lines.push('');
+    people.forEach(function(p){
+      if(!res.totals[p]) return;
+      lines.push(p + ' ' + won(res.totals[p]));
+    });
+    lines.push('');
+    lines.push('합계 ' + won(res.totalAmount));
+    var acc = $('#account').value.trim();
+    if(acc) { lines.push(''); lines.push('입금: ' + acc); }
+    $('#kakaoText').value = lines.join('\n');
+  }
+
+  /* ---------- 이벤트 ---------- */
+  $('#applyRoster').addEventListener('click', parseRoster);
+  $('#roster').addEventListener('change', parseRoster);
+
+  $('#demoBtn').addEventListener('click', function(){
+    $('#roster').value = '지민, 수아, 도윤, 하린, 준호';
+    people = ['지민','수아','도윤','하린','준호'];
+    rounds = [newRound('1차', 186000), newRound('2차', 74000)];
+    rounds[0].drink = 60;
+    rounds[1].attend = {지민:true, 수아:true, 도윤:true, 하린:true, 준호:true};
+    rounds[1].noDrink = {도윤:true};
+    $('#account').value = '카카오뱅크 3333-01-2345678 (지민)';
+    syncPeople();
+    render();
+    toast('예시를 채웠어요');
+  });
+
+  $('#addRound').addEventListener('click', function(){
+    if(!people.length){ toast('먼저 이름을 넣어 주세요'); return; }
+    var n = rounds.length + 1;
+    var r = newRound(n + '차', 0);
+    rounds.push(r);
+    syncPeople();
+    render();
+  });
+
+  $('#rounds').addEventListener('click', function(e){
+    var drinkEl = e.target.closest('[data-drink]');
+    if(drinkEl){
+      var dri = parseInt(drinkEl.getAttribute('data-drink'), 10);
+      var dname = drinkEl.getAttribute('data-p');
+      var rr = rounds[dri];
+      if(rr){ rr.noDrink[dname] = !rr.noDrink[dname]; render(); }
+      return;
+    }
+    var attendEl = e.target.closest('[data-attend]');
+    if(attendEl){
+      var ri = parseInt(attendEl.getAttribute('data-attend'), 10);
+      var name = attendEl.getAttribute('data-p');
+      var r = rounds[ri];
+      if(!r) return;
+      r.attend[name] = !r.attend[name];
+      if(!r.attend[name]) r.noDrink[name] = false;
+      render();
+      return;
+    }
+    var del = e.target.closest('button[data-del]');
+    if(del){
+      var idx = parseInt(del.getAttribute('data-del'), 10);
+      rounds.splice(idx, 1);
+      render();
+    }
+  });
+
+  $('#rounds').addEventListener('input', function(e){
+    var el = e.target;
+    var ri = parseInt(el.getAttribute('data-r'), 10);
+    if(isNaN(ri)) return;
+    var k = el.getAttribute('data-k');
+    var r = rounds[ri];
+    if(!r || !k) return;
+    if(k === 'amount'){ r.amount = Number(el.value) || 0; renderResult(); }
+    else if(k === 'title'){ r.title = el.value; renderResult(); }
+    else if(k === 'drink'){
+      r.drink = Number(el.value) || 0;
+      var b = el.parentNode.querySelector('b');
+      if(b) b.textContent = r.drink + '%';
+      renderResult();
+    }
+  });
+
+  $('#roster').addEventListener('input', function(){ /* 적용 버튼으로 반영 */ });
+
+  $('#account').addEventListener('input', function(){ renderResult(); });
+
+  $('#copyBtn').addEventListener('click', function(){
+    var t = $('#kakaoText').value;
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(t).then(function(){ toast('복사했어요. 단톡방에 붙여넣기!'); }, fallback);
+    } else fallback();
+    function fallback(){
+      var ta = $('#kakaoText'); ta.removeAttribute('readonly'); ta.select();
+      try{ document.execCommand('copy'); toast('복사했어요'); }catch(e){ toast('길게 눌러 복사하세요'); }
+      ta.setAttribute('readonly','readonly');
+    }
+  });
+
+  $('#shareBtn').addEventListener('click', function(){
+    var t = $('#kakaoText').value;
+    if(navigator.share){
+      navigator.share({text: t}).catch(function(){});
+    } else {
+      toast('이 브라우저는 공유를 지원하지 않아요. 복사해서 붙여넣어 주세요');
+    }
+  });
+
+  /* 초기 상태: 빈 1차만 */
+  $('#roster').value = '지민, 수아, 도윤, 하린, 준호';
+  people = ['지민','수아','도윤','하린','준호'];
+  rounds = [newRound('1차', 0)];
+  syncPeople();
+  render();
+})();
+</script>
+</body>
+</html>

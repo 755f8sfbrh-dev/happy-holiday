@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>놀이터 & 툴박스 · 뭐든 정해주는 사이트</title>
+<meta name="description" content="술자리·회의·이벤트에서 뭐든 정해주는 22가지 게임과 12가지 실용 도구" />
+<script>
+try{
+  var t = localStorage.getItem('pt-theme');
+  if(!t) t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', t);
+}catch(e){}
+</script>
+<style>
+  :root{
+    --bg:#06070d; --bg2:#0a0c15; --surface:#0f1220; --surface2:#171b2c; --ink:#f2f4ff;
+    --muted:#9aa2c0; --line:#232842; --accent:#a78bfa; --accent2:#22d3ee;
+    --gold:#fbbf24; --card-hover:#1d2237;
+    --shadow:0 20px 50px rgba(0,0,0,.45);
+  }
+  html[data-theme="light"]{
+    --bg:#f6f5fb; --bg2:#ffffff; --surface:#ffffff; --surface2:#f1effa; --ink:#151430;
+    --muted:#6b6a8c; --line:#e4e1f2; --accent:#7c3aed; --accent2:#0891b2; --gold:#b45309;
+    --card-hover:#f8f6ff; --shadow:0 16px 34px rgba(60,40,120,.10);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(1200px 600px at 12% -10%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 62%),
+      radial-gradient(900px 500px at 92% 0%, color-mix(in srgb, var(--accent2) 16%, transparent), transparent 60%),
+      var(--bg);
+    color:var(--ink); font-family:'Pretendard',-apple-system,BlinkMacSystemFont,system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+    min-height:100dvh; line-height:1.5;
+  }
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 16px 60px}
+
+  header.top{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);background:color-mix(in srgb,var(--bg) 78%,transparent);border-bottom:1px solid var(--line)}
+  .top-in{max-width:1180px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:12px}
+  .logo{display:flex;align-items:center;gap:9px;font-weight:900;font-size:16px;letter-spacing:-.02em}
+  .logo .dot{width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 0 14px var(--accent)}
+  .search{margin-left:auto;position:relative;flex:1;max-width:340px}
+  .search input{
+    width:100%;border:1px solid var(--line);background:var(--surface);color:var(--ink);
+    border-radius:12px;padding:11px 14px 11px 38px;font-size:13.5px;font-family:inherit;outline:none;
+  }
+  .search input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+  .search .ico{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:13px;opacity:.6}
+  .icon-btn{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:16px;cursor:pointer;display:grid;place-items:center;flex:none}
+  .icon-btn:hover{border-color:var(--accent)}
+
+  .hero{padding:44px 0 22px;text-align:center}
+  .hero h1{font-size:clamp(28px,5.4vw,46px);margin:0 0 10px;letter-spacing:-.035em;font-weight:900}
+  .hero h1 .grad{background:linear-gradient(100deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{margin:0 auto;max-width:620px;color:var(--muted);font-size:14.5px;line-height:1.65}
+  .hero .stats{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:18px}
+  .pill{font-size:12px;font-weight:800;color:var(--muted);border:1px solid var(--line);background:var(--surface);padding:6px 12px;border-radius:999px}
+  .pill b{color:var(--ink)}
+
+  .tabs{display:flex;gap:8px;overflow-x:auto;padding:6px 0 14px;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:9px 15px;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit;transition:.18s}
+  .tab:hover{color:var(--ink);border-color:color-mix(in srgb,var(--accent) 50%,var(--line))}
+  .tab.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#0b0620;border-color:transparent;box-shadow:0 8px 20px color-mix(in srgb,var(--accent) 30%,transparent)}
+  html[data-theme="light"] .tab.on{color:#fff}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+  .card{
+    position:relative;display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:18px;
+    background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);
+    transition:transform .18s cubic-bezier(.2,.9,.2,1), border-color .18s, background .18s;
+    overflow:hidden;
+  }
+  .card::after{
+    content:"";position:absolute;inset:0;opacity:0;transition:.25s;pointer-events:none;
+    background:radial-gradient(400px 160px at 80% -20%, color-mix(in srgb,var(--accent) 26%,transparent), transparent 70%);
+  }
+  .card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent) 55%,var(--line));background:var(--card-hover)}
+  .card:hover::after{opacity:1}
+  .card .top-row{display:flex;align-items:center;gap:10px}
+  .card .emoji{font-size:27px;line-height:1;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
+  .card h3{margin:0;font-size:15.5px;font-weight:900;letter-spacing:-.015em}
+  .card .desc{margin:0;font-size:12.5px;color:var(--muted);line-height:1.55;min-height:38px}
+  .card .foot{display:flex;align-items:center;gap:6px;margin-top:auto;flex-wrap:wrap}
+  .badge{font-size:10.5px;font-weight:800;color:var(--muted);background:var(--surface2);border:1px solid var(--line);padding:3px 8px;border-radius:999px}
+  .badge.hot{color:var(--gold);border-color:color-mix(in srgb,var(--gold) 45%,var(--line));background:color-mix(in srgb,var(--gold) 12%,transparent)}
+  .go{margin-left:auto;font-size:11.5px;font-weight:900;color:var(--accent)}
+  .empty-state{grid-column:1/-1;text-align:center;color:var(--muted);padding:50px 10px;font-size:14px}
+
+  footer{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between}
+  footer a{color:var(--accent);font-weight:800}
+  @media (max-width:640px){
+    .hero{padding:28px 0 16px}
+    .grid{grid-template-columns:1fr 1fr;gap:9px}
+    .card{padding:12px;border-radius:15px;gap:7px}
+    .card .emoji{font-size:22px}
+    .card h3{font-size:13px}
+    .card .desc{font-size:11px;min-height:32px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .badge{font-size:9.5px;padding:2px 6px}
+    .search{max-width:none}
+    .logo span.lbl{display:none}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="logo"><span class="dot"></span><span class="lbl">놀이터 &amp; 툴박스</span></div>
+    <div class="search">
+      <span class="ico">🔍</span>
+      <input id="q" type="search" placeholder="게임 검색 (예: 뽑기, 팀, 순서)" autocomplete="off" />
+    </div>
+    <button class="icon-btn" id="themeBtn" title="테마">🌗</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="hero">
+    <h1>오늘 뭐 <span class="grad">정할까요?</span></h1>
+    <p>술자리 · 회의 · 이벤트에서 “누가 할래?”를 3초 만에 끝내는 22가지 게임과<br />
+       매일 쓰는 12가지 실용 도구. 2명부터 300명까지, 붙여넣기 한 번이면 시작!</p>
+    <div class="stats">
+      <span class="pill"><b>22</b>개 게임 · <b>12</b>개 도구</span>
+      <span class="pill"><b>2–300</b>명</span>
+      <span class="pill"><b>100%</b> 브라우저 실행</span>
+      <span class="pill"><b>무료</b> · 설치 없음</span>
+    </div>
+  </section>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab on" data-cat="all">전체</button>
+    <button class="tab" data-cat="pick">🎯 뽑기/당첨</button>
+    <button class="tab" data-cat="order">🔢 순서/순위</button>
+    <button class="tab" data-cat="team">👥 팀 나누기</button>
+    <button class="tab" data-cat="tool">📄 실용 도구</button>
+  </nav>
+
+  <main class="grid" id="grid"></main>
+
+  <footer>
+    <span>🎉 놀이터 &amp; 툴박스 · 모든 게임은 서버 없이 브라우저에서만 동작합니다.</span>
+    <span>카테고리: <a href="#all">전체 보기</a></span>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var GAMES = [
+    { n:"01", f:"games/01-blackhole.html", e:"🕳️", t:"블랙홀 생존전", d:"별이 소용돌이치며 빨려 들어간다. 최후의 생존자는 누구?", c:"order", tag:"생존 서바이벌" },
+    { n:"02", f:"games/02-candle-race.html", e:"📈", t:"코인 떡상 레이스", d:"모두 종목이 되어 실시간 차트로 경쟁. 목표선을 먼저 뚫는 순서대로 순위.", c:"order", tag:"차트 레이스" },
+    { n:"03", f:"games/03-sushi-belt.html", e:"🍣", t:"회전초밥 집어먹기", d:"돌아가는 접시 위에서 젓가락이 하나를 집어 올린다.", c:"pick", tag:"집어올리기" },
+    { n:"04", f:"games/04-air-lottery.html", e:"🎱", t:"에어믹서 로또", d:"바람에 통통 튀는 공이 튜브로 빨려 올라오는 순간 당첨.", c:"pick", tag:"에어믹서" },
+    { n:"05", f:"games/05-grand-prix.html", e:"🏁", t:"폭주 마라톤", d:"부스터·바나나·막판 스퍼트가 난무하는 트랙 레이스. 전체 순위 확정.", c:"order", tag:"트랙 레이스" },
+    { n:"06", f:"games/06-glass-bridge.html", e:"🪜", t:"유리다리 서바이벌", d:"강화유리와 일반유리, 한 걸음의 선택이 운명을 가른다.", c:"order", tag:"서바이벌" },
+    { n:"07", f:"games/07-meteor-dodge.html", e:"☄️", t:"운석 낙하 서바이벌", d:"떨어지는 운석을 피해 도망치는 캐릭터들. 최후의 생존자는?", c:"order", tag:"회피 서바이벌" },
+    { n:"08", f:"games/08-elevator-tower.html", e:"🛗", t:"복불복 엘리베이터", d:"층마다 무작위로 사람이 내린다. 꼭대기까지 남으면 최고 순위.", c:"order", tag:"랜덤 하차" },
+    { n:"09", f:"games/09-hot-bomb.html", e:"💣", t:"연쇄 시한폭탄", d:"타일 사이를 튀는 폭탄. 멈추는 순간 옆 타일까지 함께 날아간다.", c:"pick", tag:"연쇄 폭발" },
+    { n:"10", f:"games/10-escape-pods.html", e:"🚀", t:"우주선 탈출 포드", d:"참가자를 원하는 팀 수로 공평하게 나누고 포드를 발사한다.", c:"team", tag:"팀 배정" },
+    { n:"11", f:"games/11-tournament.html", e:"🏆", t:"토너먼트 대진표", d:"자동 대진표 생성. 한 라운드씩 또는 끝까지, 직접 승자 선택도 가능.", c:"order", tag:"대진표" },
+    { n:"12", f:"games/12-dart-sniper.html", e:"🎯", t:"회전 다트판", d:"참가자 수만큼 나뉜 판이 돌아가고, 다트가 꽂힌 칸이 당첨.", c:"pick", tag:"다트" },
+    { n:"13", f:"games/13-domino-maze.html", e:"🧱", t:"도미노 갈림길", d:"갈림길마다 무작위로 방향을 트는 도미노가 골인 지점을 정한다.", c:"pick", tag:"도미노" },
+    { n:"14", f:"games/14-vending-gacha.html", e:"🥤", t:"자판기 랜덤 캔", d:"레버를 당기면 캔이 덜컹 떨어지며 당첨자 공개.", c:"pick", tag:"자판기" },
+    { n:"15", f:"games/15-spotlight-order.html", e:"🎤", t:"스포트라이트 순서", d:"카드가 하나씩 뒤집히며 발표 순서가 공개. 전체 순서 복사 가능.", c:"pick", tag:"순서 셔플" },
+    { n:"16", f:"games/16-musical-chairs.html", e:"🪑", t:"원형 의자 뺏기", d:"음악이 멈추면 의자 수만큼만 생존. 매 라운드 의자가 줄어든다.", c:"order", tag:"뮤지컬 체어" },
+    { n:"17", f:"games/17-treasure-chests.html", e:"💎", t:"보물상자 열쇠", d:"보물과 함정이 섞인 상자. 무엇을 열지 고르는 심리전.", c:"pick", tag:"심리 뽑기" },
+    { n:"18", f:"games/18-tug-of-war.html", e:"⚔️", t:"팀 줄다리기", d:"팀 자동 배정 후 파워 대결. 응원 연타로 판도를 뒤집어라.", c:"team", tag:"팀 배틀" },
+    { n:"19", f:"games/19-marble-run.html", e:"🔵", t:"구슬런 마블 레이스", d:"회전 풍차·범퍼·점프대가 있는 코스를 구슬이 굴러간다. 중계 카메라까지.", c:"order", tag:"물리 레이스", hot:true },
+    { n:"20", f:"games/20-blind-auction.html", e:"🤫", t:"눈치게임 숫자 배틀", d:"비밀 숫자가 공개되고 중복은 탈락. 최고(최저) 유일 숫자의 주인이 승리.", c:"pick", tag:"눈치게임" },
+    { n:"21", f:"games/21-claw-machine.html", e:"🎪", t:"인형뽑기 크레인", d:"크레인을 옮기고 DROP! 캡슐이 미끄러지는 긴장감 속 인형 획득.", c:"pick", tag:"크레인", hot:true },
+    { n:"22", f:"games/22-santa-chimney.html", e:"🎅", t:"산타 굴뚝 배달", d:"지붕 위 굴뚝으로 산타가 내려간다. 트리 방에 도착하면 성공!", c:"pick", tag:"시즌 한정" },
+    { n:"01", f:"tools/jpg-to-pdf.html", e:"📄", t:"이미지 → PDF 변환기", d:"여러 장의 사진을 순서대로 묶거나 한 번에 PDF로. 서버 전송 없음.", c:"tool", tag:"PDF 도구" },
+    { n:"02", f:"tools/pdf-merge-split.html", e:"📑", t:"PDF 합치기 · 추출", d:"PDF를 합치고 페이지를 재배열하거나 이미지로 뽑아냅니다.", c:"tool", tag:"PDF 도구" },
+    { n:"03", f:"tools/image-compress.html", e:"🖼️", t:"사진 용량 · 픽셀 변환", d:"화질은 지키고 KB·MB만 줄이기. 크기·포맷 변환까지.", c:"tool", tag:"이미지 도구" },
+    { n:"04", f:"tools/rgb-cmyk-picker.html", e:"🎨", t:"RGB ↔ CMYK 색상표", d:"색상 코드 변환과 이미지 스포이트로 색을 그대로 뽑아 쓰기.", c:"tool", tag:"색상 도구" },
+    { n:"05", f:"tools/qr-generator.html", e:"📱", t:"와이파이 · 링크 QR", d:"매장 와이파이와 링크를 QR로 만들어 바로 띄웁니다.", c:"tool", tag:"QR 도구" },
+    { n:"06", f:"tools/text-counter.html", e:"✍️", t:"글자수 · 바이트 · 반복어", d:"공백 포함/제외, 바이트, 반복 단어까지 한 번에 확인.", c:"tool", tag:"글쓰기 도구" },
+    { n:"07", f:"tools/rent-converter.html", e:"🏠", t:"전월세 전환 · 복비", d:"전세↔월세 전환 금액과 중개보수를 미리 계산.", c:"tool", tag:"부동산 계산" },
+    { n:"08", f:"tools/quit-benefit.html", e:"💼", t:"퇴사 건보료 · 실업급여", d:"퇴사·이직 후 건강보험료와 실업급여 예상액 계산.", c:"tool", tag:"직장 계산" },
+    { n:"09", f:"tools/loan-refinance.html", e:"🏦", t:"대출 갈아타기 손익", d:"중도상환수수료까지 넣어 갈아타는 게 이득인지 비교.", c:"tool", tag:"금융 계산" },
+    { n:"10", f:"tools/customs-calc.html", e:"✈️", t:"해외직구 관부가세", d:"직구 금액·품목별 관세와 부가세를 미리 확인.", c:"tool", tag:"직구 계산" },
+    { n:"11", f:"tools/nbbang-split.html", e:"🍻", t:"1·2차 모임 N빵 정산", d:"1차·2차 술자리 더치페이를 인원별로 정확하게.", c:"tool", tag:"생활 계산" },
+    { n:"12", f:"tools/tax-sim.html", e:"🧾", t:"연말정산 절세 시뮬", d:"연금저축·IRP 납입액에 따른 절세 효과를 비교.", c:"tool", tag:"세금 계산" }
+  ];
+
+  var grid = document.getElementById('grid');
+  var tabs = document.getElementById('tabs');
+  var q = document.getElementById('q');
+  var cat = 'all';
+
+  function card(g){
+    var a = document.createElement('a');
+    a.className = 'card';
+    a.href = g.f;
+    a.dataset.cat = g.c;
+    a.dataset.search = (g.t + ' ' + g.d + ' ' + g.tag + ' ' + g.e).toLowerCase();
+    a.innerHTML =
+      '<div class="top-row"><span class="emoji">' + g.e + '</span><h3>' + g.t + '</h3></div>' +
+      '<p class="desc">' + g.d + '</p>' +
+      '<div class="foot"><span class="badge">' + g.tag + '</span>' +
+      (g.hot ? '<span class="badge hot">🔥 인기</span>' : '') +
+      '<span class="go">열기 →</span></div>';
+    return a;
+  }
+
+  GAMES.forEach(function(g){ grid.appendChild(card(g)); });
+
+  function render(){
+    var term = q.value.trim().toLowerCase();
+    var shown = 0;
+    Array.prototype.forEach.call(grid.children, function(el){
+      var okCat = (cat === 'all') || el.dataset.cat === cat;
+      var okTerm = !term || el.dataset.search.indexOf(term) >= 0;
+      var show = okCat && okTerm;
+      el.style.display = show ? 'flex' : 'none';
+      if(show) shown++;
+    });
+    var empty = document.getElementById('emptyState');
+    if(!shown && !empty){
+      empty = document.createElement('div');
+      empty.id = 'emptyState';
+      empty.className = 'empty-state';
+      empty.textContent = '검색 결과가 없어요. 다른 키워드로 찾아보세요.';
+      grid.appendChild(empty);
+    } else if(shown && empty){ empty.remove(); }
+  }
+
+  tabs.addEventListener('click', function(e){
+    var b = e.target.closest('.tab'); if(!b) return;
+    cat = b.dataset.cat;
+    Array.prototype.forEach.call(tabs.children, function(c){ c.classList.toggle('on', c === b); });
+    render();
+  });
+  q.addEventListener('input', render);
+
+  document.getElementById('themeBtn').onclick = function(){
+    var cur = document.documentElement.getAttribute('data-theme');
+    var next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try{ localStorage.setItem('pt-theme', next); }catch(e){}
+  };
+  render();
+})();
+</script>
+</body>
+</html>

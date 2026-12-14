@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>이미지 → PDF 변환기</title>
+  <style>
+    :root {
+      --bg: #F6F7FB;
+      --surface: #FFFFFF;
+      --surface-alt: #EEF1F8;
+      --ink: #111827;
+      --muted: #6B7280;
+      --border: #E5E7EB;
+      --accent: #2563EB;
+      --accent-ink: #FFFFFF;
+      --danger: #EF4444;
+      --ok: #10B981;
+      --card-shadow: 0 2px 10px rgba(17, 24, 39, 0.06);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0F1117;
+        --surface: #181B24;
+        --surface-alt: #222633;
+        --ink: #F3F4F6;
+        --muted: #9CA3AF;
+        --border: #2D3343;
+        --accent: #3B82F6;
+        --accent-ink: #FFFFFF;
+        --danger: #F87171;
+        --ok: #34D399;
+        --card-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      min-height: 100dvh;
+    }
+
+    .app {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 18px 16px calc(32px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .title {
+      font-family: 'Do Hyeon', 'Pretendard', sans-serif;
+      font-size: 25px;
+      margin: 0 0 4px 0;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0;
+      line-height: 1.4;
+    }
+
+    .privacy-pill {
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ok);
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      border-radius: 999px;
+      padding: 5px 10px;
+      white-space: nowrap;
+    }
+
+    .dropzone {
+      background: var(--surface);
+      border: 2px dashed var(--accent);
+      border-radius: 18px;
+      padding: 24px 16px;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: var(--card-shadow);
+      transition: transform 0.12s, background 0.15s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dropzone:active {
+      transform: scale(0.99);
+    }
+
+    .dropzone.dragover {
+      background: var(--surface-alt);
+    }
+
+    .drop-icon {
+      font-size: 34px;
+      line-height: 1;
+    }
+
+    .drop-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .drop-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 460px) {
+      .panel-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .opt-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .opt-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    select, .filename-input {
+      width: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .list-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .clear-btn {
+      background: transparent;
+      border: none;
+      color: var(--danger);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+
+    .img-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .img-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+    }
+
+    .thumb {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: var(--surface-alt);
+    }
+
+    .img-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .img-name {
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .img-info {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+      margin-top: 2px;
+    }
+
+    .item-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      width: 30px;
+      height: 30px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .icon-btn.del {
+      color: var(--danger);
+    }
+
+    .convert-btn {
+      width: 100%;
+      background: var(--accent);
+      color: var(--accent-ink);
+      border: none;
+      border-radius: 14px;
+      padding: 15px 18px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .convert-btn:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+
+    .convert-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .status-bar {
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      color: var(--ok);
+      min-height: 18px;
+    }
+
+    .backbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:8px;padding:10px 14px;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+    .backbar a{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-size:13px;font-weight:800;color:var(--muted);padding:7px 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface)}
+    .backbar a:hover{color:var(--ink);border-color:var(--accent)}
+    .backbar .crumb{margin-left:auto;font-size:11.5px;font-weight:800;color:var(--muted)}
+  </style>
+</head>
+<body>
+<div class="backbar"><a href="../index.html">← 메인으로</a><span class="crumb">놀이터 &amp; 툴박스 · 실용 도구</span></div>
+  <div class="app">
+    <header class="header">
+      <div>
+        <h1 class="title">📄 이미지 → PDF 변환기</h1>
+        <p class="subtitle">여러 장의 사진을 순서대로 묶어 한 개의 PDF로 만들어요.</p>
+      </div>
+      <div class="privacy-pill">🔒 서버 전송 없음</div>
+    </header>
+
+    <label class="dropzone" id="dropzone" for="fileInput">
+      <div class="drop-icon">🖼️</div>
+      <div class="drop-title">사진 선택하기 (JPG · PNG · WebP)</div>
+      <div class="drop-sub">여러 장을 한 번에 고르거나 끌어다 놓으세요</div>
+      <input id="fileInput" type="file" accept="image/*" multiple />
+    </label>
+
+    <section class="panel" id="listPanel" style="display:none;">
+      <div class="list-head">
+        <span id="countLabel">선택한 사진 0장</span>
+        <button class="clear-btn" id="clearBtn" type="button">전체 삭제</button>
+      </div>
+      <div class="img-list" id="imgList"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-row">
+        <div class="opt-group">
+          <label class="opt-label" for="pageSize">용지 크기</label>
+          <select id="pageSize">
+            <option value="fit">이미지 크기에 맞춤</option>
+            <option value="a4p" selected>A4 세로</option>
+            <option value="a4l">A4 가로</option>
+          </select>
+        </div>
+        <div class="opt-group">
+          <label class="opt-label" for="margin">여백</label>
+          <select id="margin">
+            <option value="0">여백 없음</option>
+            <option value="24" selected>보통 여백</option>
+            <option value="44">넓은 여백</option>
+          </select>
+        </div>
+        <div class="opt-group">
+          <label class="opt-label" for="quality">화질 / 용량</label>
+          <select id="quality">
+            <option value="0.92" selected>고화질</option>
+            <option value="0.78">균형 (추천)</option>
+            <option value="0.6">용량 절약</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="opt-group">
+        <label class="opt-label" for="outName">저장할 파일 이름</label>
+        <input class="filename-input" id="outName" type="text" value="converted.pdf" placeholder="예: 영수증_모음.pdf" />
+      </div>
+    </section>
+
+    <button class="convert-btn" id="convertBtn" type="button" disabled>사진을 먼저 선택해 주세요</button>
+    <div class="status-bar" id="statusBar"></div>
+  </div>
+
+  <script>
+    (function () {
+      const fileInput = document.getElementById('fileInput');
+      const dropzone = document.getElementById('dropzone');
+      const listPanel = document.getElementById('listPanel');
+      const imgList = document.getElementById('imgList');
+      const countLabel = document.getElementById('countLabel');
+      const clearBtn = document.getElementById('clearBtn');
+      const convertBtn = document.getElementById('convertBtn');
+      const statusBar = document.getElementById('statusBar');
+      const pageSizeEl = document.getElementById('pageSize');
+      const marginEl = document.getElementById('margin');
+      const qualityEl = document.getElementById('quality');
+      const outNameEl = document.getElementById('outName');
+
+      let items = []; // { id, file, name, url, sizeText }
+
+      function formatBytes(bytes) {
+        if (bytes < 1024) return bytes + 'B';
+        if (bytes < 1048576) return (bytes / 1024).toFixed(1) + 'KB';
+        return (bytes / 1048576).toFixed(1) + 'MB';
+      }
+
+      function addFiles(fileList) {
+        const arr = Array.from(fileList || []).filter(f => f.type.startsWith('image/'));
+        if (!arr.length) return;
+        arr.forEach(file => {
+          const url = URL.createObjectURL(file);
+          items.push({
+            id: Math.random().toString(36).slice(2),
+            file,
+            name: file.name || 'image.jpg',
+            url,
+            sizeText: formatBytes(file.size)
+          });
+        });
+        statusBar.textContent = '';
+        renderList();
+      }
+
+      function renderList() {
+        if (!items.length) {
+          listPanel.style.display = 'none';
+          convertBtn.disabled = true;
+          convertBtn.textContent = '사진을 먼저 선택해 주세요';
+          return;
+        }
+        listPanel.style.display = 'flex';
+        countLabel.textContent = `선택한 사진 ${items.length}장`;
+        convertBtn.disabled = false;
+        convertBtn.textContent = `📄 ${items.length}장 PDF로 저장하기`;
+
+        imgList.innerHTML = '';
+        items.forEach((item, idx) => {
+          const row = document.createElement('div');
+          row.className = 'img-item';
+
+          const img = document.createElement('img');
+          img.className = 'thumb';
+          img.src = item.url;
+
+          const meta = document.createElement('div');
+          meta.className = 'img-meta';
+          meta.innerHTML = `<div class="img-name">${idx + 1}. ${escapeHtml(item.name)}</div><div class="img-info">${item.sizeText}</div>`;
+
+          const acts = document.createElement('div');
+          acts.className = 'item-actions';
+
+          const up = document.createElement('button');
+          up.type = 'button';
+          up.className = 'icon-btn';
+          up.textContent = '↑';
+          up.disabled = idx === 0;
+          up.onclick = () => {
+            [items[idx - 1], items[idx]] = [items[idx], items[idx - 1]];
+            renderList();
+          };
+
+          const down = document.createElement('button');
+          down.type = 'button';
+          down.className = 'icon-btn';
+          down.textContent = '↓';
+          down.disabled = idx === items.length - 1;
+          down.onclick = () => {
+            [items[idx + 1], items[idx]] = [items[idx], items[idx + 1]];
+            renderList();
+          };
+
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'icon-btn del';
+          del.textContent = '×';
+          del.onclick = () => {
+            URL.revokeObjectURL(item.url);
+            items.splice(idx, 1);
+            renderList();
+          };
+
+          acts.append(up, down, del);
+          row.append(img, meta, acts);
+          imgList.appendChild(row);
+        });
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+
+      fileInput.addEventListener('change', e => {
+        addFiles(e.target.files);
+        fileInput.value = '';
+      });
+
+      dropzone.addEventListener('dragover', e => {
+        e.preventDefault();
+        dropzone.classList.add('dragover');
+      });
+      dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+      dropzone.addEventListener('drop', e => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+        addFiles(e.dataTransfer.files);
+      });
+
+      clearBtn.onclick = () => {
+        items.forEach(i => URL.revokeObjectURL(i.url));
+        items = [];
+        statusBar.textContent = '';
+        renderList();
+      };
+
+      // Pure JS Image -> JPEG Bytes
+      function fileToJpegBytes(file, quality) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          const url = URL.createObjectURL(file);
+          img.onload = () => {
+            URL.revokeObjectURL(url);
+            const maxDim = 2400;
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (w > maxDim || h > maxDim) {
+              const scale = Math.min(maxDim / w, maxDim / h);
+              w = Math.round(w * scale);
+              h = Math.round(h * scale);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL('image/jpeg', quality);
+            const b64 = dataUrl.split(',')[1];
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            resolve({ bytes, width: w, height: h });
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error('이미지 읽기 실패'));
+          };
+          img.src = url;
+        });
+      }
+
+      // Build valid PDF 1.4 with DCTDecode JPEG streams
+      function buildPdf(pages, sizeMode, marginPt) {
+        const encoder = new TextEncoder();
+        const chunks = [];
+        let offset = 0;
+        const offsets = [0]; // obj 0
+
+        function pushStr(str) {
+          const b = encoder.encode(str);
+          chunks.push(b);
+          offset += b.length;
+        }
+        function pushBytes(b) {
+          chunks.push(b);
+          offset += b.length;
+        }
+
+        pushStr('%PDF-1.4\n%\xFF\xFF\xFF\xFF\n');
+
+        // Obj 1: Catalog, Obj 2: Pages
+        const pageCount = pages.length;
+        const pageObjIds = [];
+        for (let i = 0; i < pageCount; i++) {
+          pageObjIds.push(3 + i * 3);
+        }
+
+        offsets[1] = offset;
+        pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+        offsets[2] = offset;
+        pushStr(`2 0 obj\n<< /Type /Pages /Kids [${pageObjIds.map(id => id + ' 0 R').join(' ')}] /Count ${pageCount} >>\nendobj\n`);
+
+        pages.forEach((p, idx) => {
+          const pageId = 3 + idx * 3;
+          const imgId = pageId + 1;
+          const contentId = pageId + 2;
+
+          let pw, ph;
+          if (sizeMode === 'a4p') {
+            pw = 595.28; ph = 841.89;
+          } else if (sizeMode === 'a4l') {
+            pw = 841.89; ph = 595.28;
+          } else {
+            // Fit to image (72dpi-equivalent scaled reasonably)
+            pw = p.width;
+            ph = p.height;
+          }
+
+          const availW = Math.max(20, pw - marginPt * 2);
+          const availH = Math.max(20, ph - marginPt * 2);
+          const scale = Math.min(availW / p.width, availH / p.height);
+          const drawW = (p.width * scale).toFixed(2);
+          const drawH = (p.height * scale).toFixed(2);
+          const drawX = ((pw - p.width * scale) / 2).toFixed(2);
+          const drawY = ((ph - p.height * scale) / 2).toFixed(2);
+
+          offsets[pageId] = offset;
+          pushStr(
+            `${pageId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw.toFixed(2)} ${ph.toFixed(2)}] ` +
+            `/Resources << /XObject << /Im0 ${imgId} 0 R >> >> /Contents ${contentId} 0 R >>\nendobj\n`
+          );
+
+          offsets[imgId] = offset;
+          pushStr(
+            `${imgId} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${p.width} /Height ${p.height} ` +
+            `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.bytes.length} >>\nstream\n`
+          );
+          pushBytes(p.bytes);
+          pushStr('\nendstream\nendobj\n');
+
+          const streamText = `q\n${drawW} 0 0 ${drawH} ${drawX} ${drawY} cm\n/Im0 Do\nQ\n`;
+          const streamBytes = encoder.encode(streamText);
+          offsets[contentId] = offset;
+          pushStr(`${contentId} 0 obj\n<< /Length ${streamBytes.length} >>\nstream\n`);
+          pushBytes(streamBytes);
+          pushStr('endstream\nendobj\n');
+        });
+
+        const xrefPos = offset;
+        const totalObjs = 2 + pageCount * 3 + 1;
+        pushStr(`xref\n0 ${totalObjs}\n0000000000 65535 f \n`);
+        for (let i = 1; i < totalObjs; i++) {
+          pushStr(String(offsets[i]).padStart(10, '0') + ' 00000 n \n');
+        }
+        pushStr(`trailer\n<< /Size ${totalObjs} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`);
+
+        return new Blob(chunks, { type: 'application/pdf' });
+      }
+
+      convertBtn.onclick = async () => {
+        if (!items.length) return;
+        convertBtn.disabled = true;
+        convertBtn.textContent = 'PDF 만드는 중...';
+        statusBar.textContent = '';
+
+        try {
+          const quality = parseFloat(qualityEl.value) || 0.92;
+          const sizeMode = pageSizeEl.value;
+          const marginPt = parseFloat(marginEl.value) || 0;
+          const pages = [];
+
+          for (let i = 0; i < items.length; i++) {
+            statusBar.textContent = `사진 변환 중 (${i + 1}/${items.length})...`;
+            pages.push(await fileToJpegBytes(items[i].file, quality));
+          }
+
+          const pdfBlob = buildPdf(pages, sizeMode, marginPt);
+          let filename = (outNameEl.value || 'converted.pdf').trim();
+          if (!filename.toLowerCase().endsWith('.pdf')) filename += '.pdf';
+
+          const url = URL.createObjectURL(pdfBlob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+          statusBar.textContent = `✅ 완성! (${formatBytes(pdfBlob.size)})`;
+        } catch (err) {
+          statusBar.textContent = '⚠️ 변환 중 오류가 났어요. 다른 사진으로 시도해 보세요.';
+        } finally {
+          convertBtn.disabled = false;
+          convertBtn.textContent = `📄 ${items.length}장 PDF로 저장하기`;
+        }
+      };
+    })();
+  </script>
+</body>
+</html>

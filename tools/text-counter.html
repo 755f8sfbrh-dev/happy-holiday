@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>✍️ 글자수 · 바이트 · 반복어 체크기</title>
+<script>try{var s=localStorage.getItem('pt-theme');if(!s){s=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}document.documentElement.setAttribute('data-theme',s);}catch(e){}</script>
+<style>
+  :root{
+    --bg:#0d0f18;--surface:#151827;--surface2:#1d2133;--ink:#eef1f8;--muted:#98a0b8;
+    --line:#282e44;--accent:#7c9cff;--accent2:#22d3ee;--gold:#fbbf24;--ok:#34d399;--bad:#fb7185;
+    --shadow:0 16px 36px rgba(0,0,0,.42);
+  }
+  html[data-theme="light"]{
+    --bg:#f5f6fb;--surface:#ffffff;--surface2:#f1f3fa;--ink:#171b2b;--muted:#6a7391;
+    --line:#e3e7f2;--accent:#3b5bdb;--accent2:#0e7490;--gold:#b45309;--ok:#047857;--bad:#be123c;
+    --shadow:0 12px 28px rgba(40,50,90,.10);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);min-height:100dvh;
+    font-family:'Pretendard',-apple-system,BlinkMacSystemFont,system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+    line-height:1.5;-webkit-text-size-adjust:100%}
+  a{color:inherit}
+  .topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;padding:10px 14px;
+    background:color-mix(in srgb,var(--bg) 84%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .back{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-size:13px;font-weight:700;color:var(--muted);
+    padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);white-space:nowrap}
+  .back:hover{color:var(--ink);border-color:var(--accent)}
+  .brand{font-size:14.5px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .top-actions{margin-left:auto;display:flex;gap:6px}
+  .icon-btn{width:36px;height:36px;border-radius:11px;border:1px solid var(--line);background:var(--surface);
+    color:var(--ink);font-size:15px;cursor:pointer;display:grid;place-items:center}
+  .icon-btn:hover{border-color:var(--accent)}
+  .wrap{max-width:1000px;margin:0 auto;padding:16px 14px 60px}
+  .lead{font-size:13px;color:var(--muted);margin:2px 0 16px;line-height:1.65}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
+  .card h2{margin:0 0 4px;font-size:16px;display:flex;align-items:center;gap:7px}
+  .card .sub{font-size:12px;color:var(--muted);margin:0 0 12px}
+  textarea{width:100%;min-height:230px;resize:vertical;border:1px solid var(--line);background:var(--surface2);color:var(--ink);
+    border-radius:14px;padding:13px;font-size:14.5px;line-height:1.7;font-family:inherit;outline:none}
+  textarea:focus{border-color:var(--accent)}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:12px}
+  @media (max-width:720px){.stats{grid-template-columns:1fr 1fr}}
+  .stat{background:var(--surface2);border:1px solid var(--line);border-radius:13px;padding:11px 12px}
+  .stat .t{font-size:10.5px;font-weight:800;color:var(--muted);margin-bottom:4px;letter-spacing:.02em}
+  .stat .n{font-size:20px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.1}
+  .stat .n small{font-size:11px;font-weight:800;color:var(--muted);margin-left:3px}
+  .stat.key{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 10%,var(--surface2))}
+  .bar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+  .btn{border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:11px;padding:9px 13px;
+    font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#08122c;border-color:transparent}
+  html[data-theme="light"] .btn.primary{color:#fff}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:780px){.cols{grid-template-columns:1fr}}
+  .tbl{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+  .tbl th,.tbl td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}
+  .tbl th:first-child,.tbl td:first-child{text-align:left}
+  .tbl thead th{font-size:10.5px;color:var(--muted);letter-spacing:.03em;font-weight:800}
+  .tbl td.w{font-weight:800}
+  .mini-bar{height:6px;border-radius:99px;background:var(--surface2);overflow:hidden;min-width:60px;display:inline-block;vertical-align:middle;width:100%}
+  .mini-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  .preview{background:var(--surface2);border:1px solid var(--line);border-radius:13px;padding:13px;max-height:260px;overflow:auto;
+    font-size:13px;line-height:1.8;white-space:pre-wrap;word-break:break-word}
+  .preview mark{background:color-mix(in srgb,var(--gold) 45%,transparent);color:var(--ink);border-radius:5px;padding:0 2px;font-weight:800}
+  .note{font-size:11.5px;line-height:1.72;color:var(--muted);margin:12px 0 0;padding:11px 12px;border-radius:11px;
+    background:var(--surface2);border:1px dashed var(--line)}
+  .note b{color:var(--ink)}
+  .empty{font-size:12px;color:var(--muted);text-align:center;padding:22px 0}
+  .chk{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer}
+  .chk input{width:16px;height:16px;accent-color:var(--accent)}
+  .foot{text-align:center;font-size:11px;color:var(--muted);margin-top:18px;line-height:1.8}
+  #toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,14px);background:#101426;color:#fff;
+    border:1px solid #333a56;padding:10px 16px;border-radius:999px;font-size:12.5px;font-weight:800;opacity:0;
+    pointer-events:none;transition:.22s;z-index:80}
+  html[data-theme="light"] #toast{background:#1f2438}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a class="back" href="../index.html">← 메인으로</a>
+  <div class="brand">✍️ 글자수 · 바이트 · 반복어</div>
+  <div class="top-actions"><button class="icon-btn" id="themeBtn" title="테마 전환">🌗</button></div>
+</div>
+
+<div class="wrap">
+  <p class="lead">자기소개서·과제·블로그 원고를 붙여 넣으면 <b>글자수, 바이트(UTF-8/EUC-KR), 단어수, 반복 단어</b>를 실시간으로 세어 줍니다.</p>
+
+  <section class="card">
+    <h2>📝 원고 입력</h2>
+    <p class="sub">입력하는 즉시 아래 숫자가 바뀝니다. (서버 전송 없음)</p>
+    <textarea id="input" placeholder="여기에 글을 붙여 넣으세요.&#10;&#10;예) 안녕하세요. 지원 동기를 말씀드리겠습니다..."></textarea>
+    <div class="bar" style="margin-top:10px">
+      <button class="btn" id="pasteBtn">📋 붙여넣기</button>
+      <button class="btn" id="copyBtn">복사</button>
+      <button class="btn" id="trimBtn">공백 정리</button>
+      <button class="btn" id="clearBtn">지우기</button>
+      <label class="chk" style="margin-left:auto"><input type="checkbox" id="stopwords" checked /> 불용어 제외</label>
+      <label class="chk"><input type="checkbox" id="minTwo" checked /> 2글자 이상</label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>📊 실시간 카운트</h2>
+    <div class="stats">
+      <div class="stat key"><div class="t">글자수 (공백 포함)</div><div class="n" id="sAll">0</div></div>
+      <div class="stat"><div class="t">글자수 (공백 제외)</div><div class="n" id="sNoSpace">0</div></div>
+      <div class="stat"><div class="t">단어수</div><div class="n" id="sWords">0</div></div>
+      <div class="stat"><div class="t">줄 수</div><div class="n" id="sLines">0</div></div>
+      <div class="stat"><div class="t">UTF-8 바이트</div><div class="n" id="sUtf8">0<small>B</small></div></div>
+      <div class="stat"><div class="t">EUC-KR 바이트 (추정)</div><div class="n" id="sEuckr">0<small>B</small></div></div>
+      <div class="stat"><div class="t">원고지 (200자)</div><div class="n" id="sPaper">0<small>매</small></div></div>
+      <div class="stat"><div class="t">문장 수 (마침표 기준)</div><div class="n" id="sSent">0</div></div>
+    </div>
+    <div class="bar">
+      <button class="btn" data-preset="selfintro">자기소개서 1,000자 확인</button>
+      <button class="btn" data-preset="sns">SNS 220자 확인</button>
+      <button class="btn" data-preset="sms">문자 90바이트 확인</button>
+    </div>
+    <div id="presetMsg"></div>
+    <p class="note">
+      · <b>UTF-8</b>은 실제 인코딩 결과(TextEncoder)로 정확히 계산합니다. 한글 1자 = 3바이트, 영문·숫자 1자 = 1바이트.<br>
+      · <b>EUC-KR</b>은 브라우저가 지원하지 않아 추정치입니다. 한글·한자 2바이트, 영문·숫자·공백 1바이트로 계산합니다.<br>
+      · 원고지는 200자 원고지 한 장에 공백 포함 200자를 채우는 기준입니다(문단 나누기 여백 제외).
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>🔁 자주 반복된 단어 TOP 10</h2>
+    <p class="sub">같은 단어를 반복하면 글이 단조로워 보입니다. 많이 쓴 단어부터 바꿔 보세요.</p>
+    <div class="cols">
+      <div>
+        <table class="tbl" id="wordTable">
+          <thead><tr><th>단어</th><th>횟수</th><th style="width:38%">비중</th></tr></thead>
+          <tbody><tr><td colspan="3" class="empty">글이 없습니다</td></tr></tbody>
+        </table>
+      </div>
+      <div>
+        <div class="preview" id="preview">입력하면 반복 단어가 여기에서 강조됩니다.</div>
+      </div>
+    </div>
+    <p class="note">
+      · 띄어쓰기로 나눈 단위로 세고, 문장부호는 떼어 냅니다. 조사가 붙은 단어(<b>회사가 / 회사는</b>)는 서로 다른 단어로 셉니다.<br>
+      · 불용어(그리고·하지만·있다·것 등)는 “불용어 제외”를 켜면 목록에서 빠집니다.
+    </p>
+  </section>
+
+  <p class="foot">브라우저 안에서만 계산 · 입력한 글은 어디에도 저장되지 않습니다</p>
+</div>
+<div id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(s){ return document.querySelector(s); };
+  var input = $('#input');
+  var toastEl = $('#toast'), tt;
+  function toast(m){ toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(tt); tt = setTimeout(function(){ toastEl.classList.remove('show'); }, 1600); }
+  $('#themeBtn').addEventListener('click', function(){
+    var cur = document.documentElement.getAttribute('data-theme');
+    var next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try{ localStorage.setItem('pt-theme', next); }catch(e){}
+  });
+
+  var STOP = ('그리고 그러나 하지만 그래서 그런데 또한 때문에 위해 대한 있는 있습니다 합니다 입니다 그것 이것 저것 우리 저는 제가 너무 정말 아주 많은 모든 어떤 이러한 그러한 통해 대해 및 등 것 수 때 중 더 잘 안 못 하게 하여 하고 하는 했다 한다 있는데 없다 같다 이다 되다 시다 보다 주다 오다 가다').split(/\s+/);
+
+  function euckrBytes(str){
+    var total = 0;
+    for(var i=0;i<str.length;i++){
+      var c = str.charCodeAt(i);
+      if(c === 10 || c === 13) { total += 1; continue; }
+      if(c < 0x80) total += 1;
+      else if(c >= 0xAC00 && c <= 0xD7A3) total += 2;      // 한글 음절
+      else if(c >= 0x3130 && c <= 0x318F) total += 2;      // 한글 호환 자모
+      else if(c >= 0x4E00 && c <= 0x9FFF) total += 2;      // 한자
+      else if(c >= 0xFF00 && c <= 0xFFEF) total += 2;      // 전각
+      else total += 2;                                      // 그 외(추정)
+    }
+    return total;
+  }
+
+  function count(){
+    var text = input.value;
+    var all = Array.from(text).length;
+    var noSpace = Array.from(text.replace(/\s/g, '')).length;
+    var words = text.trim() ? text.trim().split(/\s+/).length : 0;
+    var lines = text.length ? text.split(/\n/).length : 0;
+    var utf8 = new TextEncoder().encode(text).length;
+    var euckr = euckrBytes(text);
+    var paper = Math.ceil(all / 200);
+    var sentences = (text.match(/[.!?。？！…]+/g) || []).length;
+
+    $('#sAll').textContent = all.toLocaleString('ko-KR');
+    $('#sNoSpace').textContent = noSpace.toLocaleString('ko-KR');
+    $('#sWords').textContent = words.toLocaleString('ko-KR');
+    $('#sLines').textContent = lines.toLocaleString('ko-KR');
+    $('#sUtf8').innerHTML = utf8.toLocaleString('ko-KR') + '<small>B</small>';
+    $('#sEuckr').innerHTML = euckr.toLocaleString('ko-KR') + '<small>B</small>';
+    $('#sPaper').innerHTML = paper.toLocaleString('ko-KR') + '<small>매</small>';
+    $('#sSent').textContent = sentences.toLocaleString('ko-KR');
+
+    renderWords(text, all);
+  }
+
+  function tokenize(text){
+    return text.toLowerCase()
+      .replace(/[^\uAC00-\uD7A3\u3130-\u318F\u4E00-\u9FFFa-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter(function(w){ return w.length > 1; });
+  }
+
+  function renderWords(text, total){
+    var useStop = $('#stopwords').checked;
+    var minTwo = $('#minTwo').checked;
+    var tokens = tokenize(text);
+    var freq = {};
+    tokens.forEach(function(w){
+      if(minTwo && w.length < 2) return;
+      if(useStop && STOP.indexOf(w) >= 0) return;
+      freq[w] = (freq[w] || 0) + 1;
+    });
+    var arr = Object.keys(freq).map(function(w){ return {w:w, c:freq[w]}; })
+      .filter(function(o){ return o.c >= 2; })
+      .sort(function(a,b){ return b.c - a.c || a.w.localeCompare(b.w); })
+      .slice(0, 10);
+
+    var tb = $('#wordTable tbody');
+    if(!arr.length){
+      tb.innerHTML = '<tr><td colspan="3" class="empty">' + (text.trim() ? '2회 이상 반복된 단어가 없습니다 👍' : '글이 없습니다') + '</td></tr>';
+      $('#preview').textContent = text.trim() ? text : '입력하면 반복 단어가 여기에서 강조됩니다.';
+      return;
+    }
+    var max = arr[0].c;
+    var sum = arr.reduce(function(a,b){ return a + b.c; }, 0);
+    var html = '';
+    arr.forEach(function(o){
+      html += '<tr><td class="w">' + escapeHtml(o.w) + '</td><td>' + o.c + '회</td>' +
+        '<td><span class="mini-bar"><i style="width:' + (o.c/max*100).toFixed(0) + '%"></i></span></td></tr>';
+    });
+    tb.innerHTML = html;
+
+    // 미리보기 하이라이트
+    var words = arr.map(function(o){ return o.w; }).sort(function(a,b){ return b.length - a.length; });
+    if(!words.length){ $('#preview').textContent = text; return; }
+    var safe = escapeHtml(text);
+    var triedOut = {};
+    words.forEach(function(w){
+      var esc = escapeHtml(w);
+      if(triedOut[esc]) return;
+      triedOut[esc] = 1;
+      var re = new RegExp(esc.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+      safe = safe.replace(re, function(m){ return '<mark>' + m + '</mark>'; });
+    });
+    $('#preview').innerHTML = safe;
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  input.addEventListener('input', count);
+  $('#stopwords').addEventListener('change', count);
+  $('#minTwo').addEventListener('change', count);
+
+  $('#clearBtn').addEventListener('click', function(){ input.value = ''; count(); $('#presetMsg').innerHTML=''; input.focus(); });
+  $('#trimBtn').addEventListener('click', function(){
+    input.value = input.value.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+    count(); toast('공백을 정리했어요');
+  });
+  $('#copyBtn').addEventListener('click', function(){
+    if(!input.value){ toast('복사할 글이 없어요'); return; }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(input.value).then(function(){ toast('복사했어요'); }, fallback);
+    } else fallback();
+    function fallback(){
+      input.select();
+      try{ document.execCommand('copy'); toast('복사했어요'); }catch(e){ toast('길게 눌러 복사하세요'); }
+    }
+  });
+  $('#pasteBtn').addEventListener('click', async function(){
+    try{
+      if(navigator.clipboard && navigator.clipboard.readText){
+        var t = await navigator.clipboard.readText();
+        input.value += t; count(); toast('붙여넣었어요');
+      } else {
+        toast('이 브라우저는 자동 붙여넣기를 지원하지 않아요');
+      }
+    }catch(e){ toast('클립보드 권한을 허용해 주세요'); }
+  });
+
+  document.querySelectorAll('[data-preset]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var all = Array.from(input.value).length;
+      var msgEl = $('#presetMsg');
+      var kind = b.getAttribute('data-preset');
+      if(kind === 'selfintro'){
+        var diff = 1000 - all;
+        msgEl.innerHTML = '<div class="note" style="margin-top:0">자기소개서 1,000자 기준: ' +
+          (diff >= 0 ? '<b>' + diff.toLocaleString('ko-KR') + '자 남았습니다.</b>' : '<b>' + Math.abs(diff).toLocaleString('ko-KR') + '자 초과했습니다.</b>') + '</div>';
+      } else if(kind === 'sns'){
+        var d2 = 220 - all;
+        msgEl.innerHTML = '<div class="note" style="margin-top:0">SNS 220자 기준: ' +
+          (d2 >= 0 ? '<b>' + d2 + '자 남았습니다.</b>' : '<b>' + Math.abs(d2) + '자 초과했습니다.</b>') + '</div>';
+      } else {
+        var bytes = new TextEncoder().encode(input.value).length;
+        var d3 = 90 - bytes;
+        msgEl.innerHTML = '<div class="note" style="margin-top:0">문자 90바이트 기준(UTF-8 ' + bytes + 'B): ' +
+          (d3 >= 0 ? '<b>' + d3 + 'B 남았습니다.</b>' : '<b>' + Math.abs(d3) + 'B 초과했습니다.</b>') +
+          ' <span style="opacity:.8">※ 통신사 문자는 EUC-KR 기준이라 한글 45자 정도가 90바이트입니다.</span></div>';
+      }
+    });
+  });
+
+  count();
+})();
+</script>
+</body>
+</html>
