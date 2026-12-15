@@ -1,0 +1,5 @@
+# 놀이터 & 툴박스
+User-agent: *
+Allow: /
+
+Sitemap: https://happy-holiday.davidmin76-cloud.workers.dev/sitemap.xml

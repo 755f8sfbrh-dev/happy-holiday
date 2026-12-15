@@ -66,7 +66,8 @@
   .sheet-body{max-height:44vh;overflow:auto;display:flex;flex-direction:column;gap:6px}
   .win{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:14px;background:linear-gradient(100deg,color-mix(in srgb,var(--gold) 22%,var(--surface2)),var(--surface2));border:1px solid color-mix(in srgb,var(--gold) 45%,var(--line));font-weight:900}
   .win .sub{margin-left:auto;font-size:11px;font-weight:800;color:var(--muted)}
-  .sheet-actions{display:flex;gap:8px;margin-top:16px}
+  .sheet-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .sheet-actions button.share{flex:1 0 100%;border-color:color-mix(in srgb,var(--accent) 55%,var(--line));background:color-mix(in srgb,var(--accent) 14%,var(--surface2));color:var(--accent)}
   .sheet-actions button{flex:1;border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:13px;padding:12px;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer}
   .sheet-actions button.primary{background:var(--accent);color:#0a0714;border-color:transparent}
   html[data-theme="light"] .sheet-actions button.primary{color:#fff}
@@ -170,6 +171,7 @@
     <h2 id="sheetTitle">결과</h2>
     <div class="sheet-body" id="sheetBody"></div>
     <div class="sheet-actions">
+      <button id="shareBtn" class="share">📲 공유하기</button>
       <button id="copyBtn">📋 복사</button>
       <button class="primary" id="againBtn">다시 하기</button>
       <button id="closeBtn">닫기</button>
@@ -630,6 +632,91 @@
   syncNames(); seed(); stat();
   requestAnimationFrame(loop);
 
+})();
+</script>
+
+<script>
+/* ===== [SEO-SHARE] 결과 공유 (Web Share API + 클립보드 폴백) ===== */
+(function(){
+  "use strict";
+  var btn = document.getElementById('shareBtn');
+  if(!btn) return;
+  var BRAND = '놀이터';
+  var OK_COPY = '결과를 복사했어요 · 붙여넣기 하세요 📋';
+  var NO_COPY = '복사가 안 됐어요 · 주소창의 링크를 복사해 주세요';
+  function clean(s){ return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+  function firstWinner(){
+    var body = document.getElementById('sheetBody');
+    if(!body) return '';
+    var win = body.querySelector('.win');
+    if(!win) return '';
+    var parts = [], kids = win.children, i, el, t;
+    for(i = 0; i < kids.length; i++){
+      el = kids[i];
+      if((' ' + (el.className || '') + ' ').indexOf(' sub ') >= 0) continue;
+      t = clean(el.textContent);
+      if(!t) continue;
+      if(i === 0 && !/[0-9A-Za-z\uAC00-\uD7A3]/.test(t)) continue;
+      parts.push(t);
+    }
+    if(!parts.length) parts.push(clean(win.textContent));
+    return parts.join(' ');
+  }
+  function headline(){
+    var el = document.getElementById('sheetTitle');
+    var t = clean(el ? el.textContent : '') || clean(document.title);
+    return t.replace(/[!！]\s*$/, '');
+  }
+  function summary(){
+    var w = firstWinner();
+    return '[' + BRAND + '] ' + headline() + (w ? ' — 1등: ' + w : '') + '! 전체 순위 확인하기';
+  }
+  function flash(msg){
+    var el = document.getElementById('toast');
+    if(!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(flash._t);
+    flash._t = setTimeout(function(){ el.classList.remove('show'); }, 2400);
+  }
+  function legacyCopy(text){
+    try{
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:-1000px;left:-1000px;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      if(ta.setSelectionRange) ta.setSelectionRange(0, ta.value.length);
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    }catch(e){ return false; }
+  }
+  function copyOut(text){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ flash(OK_COPY); },
+        function(){ flash(legacyCopy(text) ? OK_COPY : NO_COPY); });
+      return;
+    }
+    flash(legacyCopy(text) ? OK_COPY : NO_COPY);
+  }
+  btn.addEventListener('click', function(){
+    var text = summary(), url = location.href;
+    if(navigator.share){
+      try{
+        var res = navigator.share({ title: '[' + BRAND + '] ' + headline(), text: text, url: url });
+        if(res && res.then){
+          res.then(null, function(err){
+            if(err && err.name === 'AbortError') return;
+            copyOut(text + '\n' + url);
+          });
+        }
+        return;
+      }catch(e){}
+    }
+    copyOut(text + '\n' + url);
+  });
 })();
 </script>
 </body>
