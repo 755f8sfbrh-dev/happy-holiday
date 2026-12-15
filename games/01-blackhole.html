@@ -2017,9 +2017,9 @@
       ctx.save();
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.globalAlpha = Math.min(1, flash*1.5);
-      ctx.font = '900 ' + Math.round(Math.max(12, Math.min(30, GEO.Rd*0.16))).toFixed(0) + 'px ui-sans-serif,system-ui,Pretendard,sans-serif';
+      ctx.font = '900 ' + Math.round(Math.max(11, Math.min(24, GEO.Rd*0.125))).toFixed(0) + 'px ui-sans-serif,system-ui,Pretendard,sans-serif';
       ctx.fillStyle = palette.accent2;
-      ctx.fillText(flashTxt, cx, GEO.lipY - GEO.Rd*0.30);
+      ctx.fillText(flashTxt, cx, GEO.cy - GEO.Rd*0.62);
       ctx.restore();
       flash -= 0.014;
     }
