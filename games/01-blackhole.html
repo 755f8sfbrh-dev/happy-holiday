@@ -1779,8 +1779,9 @@
     ctx.fillText(String(exitOrder.length), t.x + t.w - pad*1.7, t.y + t.h*0.155);
     ctx.restore();
 
-    /* the balls that already dropped, in exit order */
-    var list = trayBalls;
+    /* the balls that already dropped: the last few, big enough to read */
+    var list = trayBalls.slice(-6);
+    var more = trayBalls.length - list.length;
     if(!list.length){
       ctx.save();
       ctx.setLineDash([4, 4]);
@@ -1791,13 +1792,12 @@
       ctx.restore();
       return;
     }
-    var room = (t.w - pad*2.4) / Math.max(1, list.length);
-    var br = Math.min((t.h - pad*2) * 0.34, room * 0.40);
-    br = Math.max(3.2, Math.min(br, GEO.ballR * 0.95));
-    /* the newest ball arrives bigger and settles down */
-    br = Math.min(br, room * 0.34);
-    var gap = br * 2.34;
-    var totalW = gap * list.length;
+    var moreW = more ? (t.h*0.75) : 0;
+    var room = (t.w - pad*2.4 - moreW) / Math.max(1, list.length);
+    var br = Math.min((t.h - pad*2) * 0.36, room * 0.42);
+    br = Math.max(3.2, Math.min(br, GEO.ballR * 1.0));
+    var gap = br * 2.30;
+    var totalW = gap * list.length + moreW;
     var startX = GEO.cx - totalW/2 + gap/2;
     var cyy = t.y + pad + (t.h - pad*2) * 0.66;
     for(var i=0;i<list.length;i++){
@@ -1826,11 +1826,20 @@
       }
       /* the newest one glows */
       if(i === list.length - 1){
-        ctx.beginPath(); ctx.arc(bx, cyy, rr*1.5, 0, 6.2832);
-        ctx.strokeStyle = hexA(palette.gold, '0.7');
-        ctx.lineWidth = Math.max(1, rr*0.16);
+        ctx.beginPath(); ctx.arc(bx, cyy, rr*1.45, 0, 6.2832);
+        ctx.strokeStyle = hexA(palette.gold, '0.75');
+        ctx.lineWidth = Math.max(1.2, rr*0.16);
         ctx.stroke();
       }
+    }
+    if(more){
+      ctx.save();
+      ctx.font = '900 ' + Math.max(7, Math.min(11, t.h*0.18)).toFixed(1) + 'px ui-sans-serif,system-ui,Pretendard,sans-serif';
+      ctx.fillStyle = hexA(palette.muted, '0.95');
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('+' + more, startX + (list.length - 1)*gap + br*1.9, cyy);
+      ctx.restore();
     }
   }
 
