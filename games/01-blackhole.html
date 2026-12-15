@@ -2,1449 +2,10 @@
 <html lang="ko" data-theme="dark">
 <head>
 <meta charset="UTF-8" />
+<meta name="description" content="🎱 회전 믹서 드럼 — 번호공이 빠르게 도는 드럼 안에서 서로 부딪혀 통통 튀고, 아래 좁은 출구를 두고 서로를 쳐내며 순서가 뒤집힙니다. 마지막까지 드럼에 남은 공이 우승. 2~300명, 무료, 설치 없이 브라우저에서 바로." />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>🕳️ 블랙홀 생존전 · 놀이터</title>
-<script>
-(function(){
-  "use strict";
-
-  /* ================= language ================= */
-  var EN = /^en/i.test(document.documentElement.lang || 'ko');
-  var TX = {
-    need2:  EN ? 'Add at least 2 players' : '참가자를 2명 이상 입력해 주세요',
-    cap:    EN ? 'Up to 300 players at a time' : '한 번에 300명까지 그릴 수 있어요',
-    wait:   EN ? 'Ready' : '대기 중',
-    ready:  function(n){ return EN ? n + ' balls loaded' : n + '개 준비 완료'; },
-    mixing: function(s){ return (EN ? 'MIXING ' : '믹싱 중 ') + s; },
-    opening:EN ? 'GATE OPEN!' : '출구 개방!',
-    outing: function(a,b){ return EN ? a + ' left · ' + b + ' out' : a + '개 남음 · ' + b + '개 탈출'; },
-    doneTxt:function(n){ return EN ? 'Done · ' + n + ' ranked' : '종료 · ' + n + '명 순위 확정'; },
-    none:   EN ? 'Nobody yet' : '아직 아무도 없어요',
-    finish: EN ? '🏁 All settled — check the results' : '🏁 결과 확인',
-    win1:   EN ? 'Last one standing' : '최후 생존자',
-    winN:   function(n){ return EN ? n + ' winners' : n + '명 당첨'; },
-    full:   EN ? 'Full order' : '전체 순위',
-    titleLast:  EN ? '🕳️ Black hole results' : '🕳️ 블랙홀 결과',
-    titleFirst: EN ? '🕳️ Drop order' : '🕳️ 탈출 순서',
-    more:   function(n){ return EN ? n + ' more are in the list below.' : '하위 ' + n + '명은 아래 순서 목록에서 확인하세요.'; },
-    place:  function(n){ return EN ? '#' + n : n + '위'; },
-    nth:    function(n){ return EN ? '#' + n : n + '번째'; },
-    copied: EN ? 'Copied' : '복사했어요',
-    noCopy: EN ? "Couldn't copy" : '복사가 안 됐어요',
-    labelsOn:  EN ? '🏷️ Names ON' : '🏷️ 이름 ON',
-    labelsOff: EN ? '🏷️ Names OFF' : '🏷️ 이름 OFF',
-    fastOn:  EN ? '⏩ Normal speed' : '⏩ 정상 속도',
-    fastOff: EN ? '⏩ Fast-forward ×3' : '⏩ 빨리 감기 ×3'
-  };
-
-  /* ---------- theme & sound ---------- */
-  var root = document.documentElement;
-  var soundOn = true;
-  try { soundOn = localStorage.getItem('pt-sound') !== '0'; } catch(e){}
-  var sndBtn = document.getElementById('sndBtn');
-  function paintSnd(){ sndBtn.textContent = soundOn ? '🔊' : '🔇'; }
-  paintSnd();
-  sndBtn.onclick = function(){ soundOn = !soundOn; paintSnd(); try{ localStorage.setItem('pt-sound', soundOn?'1':'0'); }catch(e){} if(soundOn) tone(660,.08,'sine',.05); };
-  document.getElementById('labelBtn').onclick = function(){
-    showLabels = !showLabels;
-    this.textContent = showLabels ? TX.labelsOn : TX.labelsOff;
-  };
-  document.getElementById('themeBtn').onclick = function(){
-    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    root.setAttribute('data-theme', next);
-    try{ localStorage.setItem('pt-theme', next); }catch(e){}
-    palette = pal(); resetGrads();
-  };
-
-  var actx = null;
-  function tone(freq, dur, type, vol){
-    if(!soundOn) return;
-    try{
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if(!AC) return;
-      if(!actx) actx = new AC();
-      if(actx.state === 'suspended' && actx.resume) actx.resume();
-      var o = actx.createOscillator(), g = actx.createGain();
-      o.type = type || 'sine';
-      o.frequency.value = freq;
-      var t = actx.currentTime;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(vol || .06, t + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g); g.connect(actx.destination);
-      o.start(t); o.stop(t + dur + .04);
-    }catch(e){}
-  }
-  function noiseBurst(dur, vol){
-    if(!soundOn) return;
-    try{
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if(!AC) return;
-      if(!actx) actx = new AC();
-      var rate = actx.sampleRate, len = Math.max(1, Math.floor(rate * dur));
-      var buf = actx.createBuffer(1, len, rate), data = buf.getChannelData(0);
-      for(var i=0;i<len;i++){ data[i] = (Math.random()*2-1) * (1 - i/len); }
-      var src = actx.createBufferSource(); src.buffer = buf;
-      var g = actx.createGain(); g.gain.value = vol || .05;
-      src.connect(g); g.connect(actx.destination); src.start();
-    }catch(e){}
-  }
-  var sndT = 0;
-  function hitSnd(power){
-    if(!soundOn) return;
-    var now = performance.now();
-    if(now - sndT < 26) return;       /* throttle: keep it a rattle, not a roar */
-    sndT = now;
-    var v = Math.min(.055, .008 + power * 0.000035);
-    tone(240 + Math.random()*420, .035, 'triangle', v);
-  }
-
-  /* ---------- toast / sheet ---------- */
-  var toastEl = document.getElementById('toast'), toastH = null;
-  function toast(msg){
-    toastEl.textContent = msg; toastEl.classList.add('show');
-    clearTimeout(toastH); toastH = setTimeout(function(){ toastEl.classList.remove('show'); }, 2200);
-  }
-  var sheet = document.getElementById('sheet');
-  function openSheet(kicker, title, html){
-    document.getElementById('sheetKicker').textContent = kicker;
-    document.getElementById('sheetTitle').textContent = title;
-    document.getElementById('sheetBody').innerHTML = html;
-    sheet.classList.add('show');
-  }
-  document.getElementById('closeBtn').onclick = function(){ sheet.classList.remove('show'); };
-  sheet.addEventListener('click', function(e){ if(e.target === sheet) sheet.classList.remove('show'); });
-
-  /* ---------- roster ---------- */
-  var rosterEl = document.getElementById('roster');
-  var cntEl = document.getElementById('cnt');
-  var names = [];
-  var MAXP = 300;
-  function parse(text){
-    var seen = {}, out = [];
-    String(text).split(/[\n,;\t]+/).forEach(function(s){
-      s = s.replace(/\s+/g,' ').trim();
-      if(!s) return;
-      if(s.length > 14) s = s.slice(0,14);
-      var k = s.toLowerCase();
-      if(seen[k]) return;
-      seen[k] = 1; out.push(s);
-    });
-    if(out.length > MAXP){ out = out.slice(0, MAXP); toast(TX.cap); }
-    return out;
-  }
-  function sync(seedDefaults){
-    names = parse(rosterEl.value);
-    cntEl.textContent = EN ? names.length + ' players' : names.length + '명';
-    var el = document.getElementById('winnerN');
-    el.max = Math.max(1, names.length);
-    if(+el.value > names.length) el.value = Math.max(1, names.length);
-    if(seedDefaults) seedBoard();
-  }
-  rosterEl.addEventListener('input', function(){ sync(true); });
-  Array.prototype.forEach.call(document.querySelectorAll('[data-preset]'), function(b){
-    b.onclick = function(){
-      var n = +b.dataset.preset;
-      if(n === 0){ rosterEl.value = ''; }
-      else {
-        var arr = [];
-        for(var i=1;i<=n;i++) arr.push(EN ? ('Player ' + i) : (i + '번'));
-        rosterEl.value = arr.join(', ');
-      }
-      sync(true);
-      tone(520,.05,'triangle',.04);
-    };
-  });
-
-  /* ---------- modes ---------- */
-  var rule = 'last', mode = 'one';
-  document.getElementById('ruleSeg').addEventListener('click', function(e){
-    var b = e.target.closest('button'); if(!b) return;
-    rule = b.dataset.rule;
-    Array.prototype.forEach.call(this.children, function(c){ c.classList.toggle('on', c === b); });
-  });
-  document.getElementById('modeSeg').addEventListener('click', function(e){
-    var b = e.target.closest('button'); if(!b) return;
-    mode = b.dataset.mode;
-    Array.prototype.forEach.call(this.children, function(c){ c.classList.toggle('on', c === b); });
-    document.getElementById('winnerN').style.display = mode === 'n' ? 'block' : 'none';
-  });
-
-  /* ---------- canvas ---------- */
-  var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-  var W = 0, H = 0, DPR = 1;
-  var GEO = {
-    cx:0, cy:0, Rd:0, th0:0.4, mouthHW:0, neckHW:0, neckY:0, exitY:0,
-    lipRad:6, lipA:{x:0,y:0}, lipB:{x:0,y:0}, ballR:10
-  };
-  var NB = 3;                            /* mixer blades */
-  var GRAV = 1200;
-  var GRID = { cell:40, cols:1, rows:1, head:null, next:null, cap:0 };
-
-  function resize(){
-    DPR = Math.min(window.devicePixelRatio || 1, 2);
-    var r = cv.getBoundingClientRect();
-    W = Math.max(320, r.width); H = Math.max(300, r.height);
-    cv.width = Math.floor(W * DPR); cv.height = Math.floor(H * DPR);
-    ctx.setTransform(DPR,0,0,DPR,0,0);
-    var prev = { cx:GEO.cx, cy:GEO.cy, Rd:GEO.Rd };
-    layout();
-    if(prev.Rd > 0 && balls.length){
-      var k = GEO.Rd / prev.Rd;
-      for(var i=0;i<balls.length;i++){
-        var b = balls[i];
-        b.x = GEO.cx + (b.x - prev.cx) * k;
-        b.y = GEO.cy + (b.y - prev.cy) * k;
-        b.r = Math.max(3, b.r * k);
-        b.grad = null;
-      }
-      GEO.ballR *= k;
-      layoutMouth(GEO.ballR);
-    } else {
-      seedBoard();
-    }
-    buildStars();
-  }
-  window.addEventListener('resize', resize);
-
-  function layout(){
-    var topM = H * 0.052;
-    var reserve = Math.max(58, Math.min(104, H * 0.15));
-    var exitY = H - reserve;
-    var avail = Math.max(120, exitY - topM - 28);
-    var Rd = Math.min(W * 0.345, avail / 2.12);
-    Rd = Math.max(64, Rd);
-    GEO.Rd = Rd;
-    GEO.cx = W / 2;
-    var used = 2 * Rd + Rd * 0.105;
-    var gap = Math.max(0, avail - used);
-    GEO.cy = topM + Rd + gap * 0.5;
-    GEO.exitY = exitY;
-    GEO.Rd0 = Rd;
-    GEO.bottomY = GEO.cy + Rd;
-    GRAV = Rd * 5.6;
-    MAX_REL = Math.max(700, Rd * 28);
-  }
-
-  function layoutMouth(br){
-    var Rd = GEO.Rd, n = Math.max(1, names.length || 1);
-    GEO.ballR = br;
-    var widen = 0.135 + Math.min(0.075, Math.max(0, n - 6) / 1600);
-    var mhw = Math.max(br * 1.55, Rd * widen);
-    GEO.mouthHWabs = mhw;
-    var th = Math.asin(Math.min(0.78, mhw / Rd));
-    GEO.th0 = th;
-    GEO.mouthHW = Rd * Math.sin(th);
-    GEO.neckHW = Math.max(br * 1.34, Rd * 0.024);
-    GEO.lipRad = Math.max(br * 0.55, Rd * 0.018);
-    GEO.lipA = { x: GEO.cx - GEO.mouthHW, y: GEO.cy + Rd * Math.cos(th) };
-    GEO.lipB = { x: GEO.cx + GEO.mouthHW, y: GEO.cy + Rd * Math.cos(th) };
-    GEO.neckY = (GEO.bottomY || (GEO.cy + Rd)) + Rd * 0.105;
-  }
-
-  /* the drum contracts toward the fixed mouth when the field gets thin,
-     so the last few balls are always squeezed out (no dead-lock arch) */
-  function applyShrink(k){
-    var Rd = GEO.Rd0 * (1 - 0.32*k);
-    GEO.Rd = Rd;
-    GEO.cy = GEO.bottomY - Rd;
-    var th = Math.asin(Math.min(0.82, GEO.mouthHWabs / Rd));
-    GEO.th0 = th;
-    GEO.mouthHW = Rd * Math.sin(th);
-    GEO.lipRad = Math.max(GEO.ballR * 0.55, Rd * 0.018);
-    GEO.lipA = { x: GEO.cx - GEO.mouthHW, y: GEO.cy + Rd * Math.cos(th) };
-    GEO.lipB = { x: GEO.cx + GEO.mouthHW, y: GEO.cy + Rd * Math.cos(th) };
-  }
-
-  function pal(){
-    var skin = root.getAttribute('data-skin');
-    if(!skin) skin = root.getAttribute('data-theme') === 'light' ? 'classic' : 'neon';
-    if(skin === 'xmas') return {
-      dark:true, bg1:'#0b2a1d', bg2:'#03100b', star:'#9fe8c6', ink:'#eafff5', muted:'#8fc3a9',
-      drum1:'#113527', drum2:'#061410', rib:'rgba(255,255,255,.09)', ring:'rgba(52,211,153,.26)',
-      hub:'#123a28', rimA:'#1e5a3f', rimB:'#34d399', gateA:'#2a1010', gateB:'#ef4444',
-      metalA:'#2b6b4c', metalB:'#0b2318', label:'#eafff5', labelBg:'rgba(4,18,13,.62)',
-      accent:'#34d399', accent2:'#fbbf24', text:'#eafff5'
-    };
-    if(skin === 'classic') return {
-      dark:false, bg1:'#fffdf8', bg2:'#f1ebdf', star:'#c4b39a', ink:'#241a10', muted:'#83715c',
-      drum1:'#ffffff', drum2:'#f0e8d9', rib:'rgba(90,60,20,.085)', ring:'rgba(139,94,52,.24)',
-      hub:'#ecdfc8', rimA:'#cbb896', rimB:'#8b5e34', gateA:'#e6dac4', gateB:'#b45309',
-      metalA:'#ddceb4', metalB:'#b09a7b', label:'#241a10', labelBg:'rgba(255,253,248,.82)',
-      accent:'#8b5e34', accent2:'#3f6b52', text:'#241a10'
-    };
-    return {
-      dark:true, bg1:'#0d0a22', bg2:'#04030c', star:'#9f9bd8', ink:'#f2f0ff', muted:'#8d88b8',
-      drum1:'#211c3e', drum2:'#080612', rib:'rgba(255,255,255,.085)', ring:'rgba(167,139,250,.30)',
-      hub:'#2c2455', rimA:'#3b3369', rimB:'#a78bfa', gateA:'#10202e', gateB:'#22d3ee',
-      metalA:'#4b3f8a', metalB:'#221b44', label:'#ffffff', labelBg:'rgba(10,8,28,.62)',
-      accent:'#a78bfa', accent2:'#22d3ee', text:'#ffffff'
-    };
-  }
-  var palette = pal();
-
-  /* ---------- state ---------- */
-  var balls = [], exitOrder = [], sparks = [], pops = [];
-  var numMap = {}, hueMap = {};
-  var stars = [];
-  var phase = 'idle';          /* idle | mix | release | done */
-  var finished = false, fast = false, showLabels = false;
-  var mixT = 0, mixTotal = 3.6, gateOpen = false, gateVis = 0, flash = 0;
-  var OMEGA = 0, plateAng = 0, DRAG_K = 2.6, stallT = 0, lastExits = 0, lastBeep = 9;
-  var slowmo = 1, tNow = 0, lastT = 0, shrink = 0;
-  var cam = { s:1, x:0, y:0, ts:1, tx:0, ty:0 };
-  var liveTxt = document.getElementById('liveTxt');
-
-  function buildStars(){
-    stars = [];
-    var n = Math.min(190, Math.floor(W*H/5600));
-    for(var i=0;i<n;i++){
-      stars.push({ x:Math.random()*W, y:Math.random()*H, r:Math.random()*1.4+.3, tw:Math.random()*6.28 });
-    }
-  }
-
-  function aliveCount(){
-    var c = 0;
-    for(var i=0;i<balls.length;i++){ if(balls[i].alive) c++; }
-    return c;
-  }
-
-  function seedBoard(){
-    balls = []; exitOrder = []; sparks = []; pops = [];
-    numMap = {}; hueMap = {};
-    phase = 'idle'; finished = false; fast = false;
-    mixT = 0; gateOpen = false; gateVis = 0; flash = 0; OMEGA = 0; plateAng = 0;
-    stallT = 0; lastExits = 0; lastBeep = 9; slowmo = 1; shrink = 0;
-    document.getElementById('fastBtn').style.display = 'none';
-    document.getElementById('fastBtn').textContent = TX.fastOff;
-    liveTxt.textContent = names.length ? TX.ready(names.length) : TX.wait;
-
-    var n = names.length;
-    showLabels = n <= 18;
-    document.getElementById('labelBtn').textContent = showLabels ? TX.labelsOn : TX.labelsOff;
-
-    var Rd = GEO.Rd || 1;
-    var br = Math.max(Rd*0.028, Math.min(Rd*0.13, Rd*Math.sqrt(0.30/Math.max(1,n))));
-    GEO.ballR = br;
-    layoutMouth(br);
-
-    for(var i=0;i<n;i++){
-      var ang = i*2.399963 + 0.7;
-      var rr = Rd*0.86*Math.sqrt((i+0.6)/Math.max(1,n));
-      var hue = Math.round(i*137.508) % 360;
-      balls.push({
-        name:names[i], num:i+1, hue:hue,
-        r: br*(0.93 + Math.random()*0.14),
-        x: GEO.cx + Math.cos(ang)*rr,
-        y: GEO.cy + Math.sin(ang)*rr,
-        vx:(Math.random()-0.5)*40, vy:(Math.random()-0.5)*40,
-        sq:0, sqA:0, alive:true,
-        col:'hsl('+hue+',86%,56%)',
-        colHi:'hsl('+hue+',96%,78%)',
-        colLo:'hsl('+hue+',76%,32%)',
-        grad:null
-      });
-      numMap[names[i]] = i+1;
-      hueMap[names[i]] = hue;
-    }
-    cam.s = 1; cam.ts = 1; cam.x = GEO.cx; cam.y = H/2; cam.tx = cam.x; cam.ty = cam.y;
-    renderLive();
-  }
-
-  function resetGrads(){
-    for(var i=0;i<balls.length;i++) balls[i].grad = null;
-  }
-
-  /* ---------- start / stop ---------- */
-  function start(){
-    if(names.length < 2){ toast(TX.need2); return; }
-    sync(false);
-    seedBoard();
-    phase = 'mix'; mixT = mixTotal; lastBeep = 9; gateOpen = false; gateVis = 0;
-    OMEGA = 0; DRAG_K = DRAG_MIX; finished = false; fast = false;
-    DBG.peakV2 = 0; DBG.hits = 0; DBG.mouth = 0; DBG.blade = 0; DBG.fly = 0; DBG.maxImp = 0;
-    liveTxt.textContent = TX.mixing(3);
-    document.getElementById('fastBtn').style.display = 'block';
-    document.getElementById('fastBtn').textContent = TX.fastOff;
-    noiseBurst(.5, .05);
-    tone(120,.5,'sine',.06);
-  }
-  function toggleFast(){
-    fast = !fast;
-    document.getElementById('fastBtn').textContent = fast ? TX.fastOn : TX.fastOff;
-  }
-  document.getElementById('fastBtn').onclick = toggleFast;
-  document.getElementById('startBtn').onclick = start;
-
-  function openGate(){
-    gateOpen = true; phase = 'release'; flash = 1; stallT = 0; lastExits = 0;
-    tone(90,.5,'sine',.08); noiseBurst(.35,.06);
-    setTimeout(function(){ tone(180,.18,'triangle',.05); }, 90);
-    liveTxt.textContent = TX.outing(aliveCount(), 0);
-  }
-
-  /* ---------- physics ---------- */
-  function gcell(){
-    var cs = Math.max(12, (GEO.ballR || 8) * 2.2 + 2);
-    var cols = Math.max(1, Math.ceil(W/cs) + 2);
-    var rows = Math.max(1, Math.ceil(H/cs) + 2);
-    var cells = cols * rows;
-    if(!GRID.head || GRID.head.length < cells){ GRID.head = new Int32Array(cells); }
-    if(!GRID.next || GRID.cap < balls.length + 1){ GRID.next = new Int32Array(balls.length + 8); GRID.cap = balls.length + 8; }
-    GRID.cell = cs; GRID.cols = cols; GRID.rows = rows;
-  }
-
-  function buildGrid(){
-    gcell();
-    var cs = GRID.cell, cols = GRID.cols, rows = GRID.rows, head = GRID.head, nxt = GRID.next;
-    var cells = cols * rows;
-    for(var c=0;c<cells;c++) head[c] = -1;
-    for(var i=0;i<balls.length;i++){
-      var b = balls[i];
-      if(!b.alive) continue;
-      var gx = Math.floor(b.x/cs) + 1, gy = Math.floor(b.y/cs) + 1;
-      if(gx < 0 || gy < 0 || gx >= cols || gy >= rows) continue;
-      var idx = gy*cols + gx;
-      nxt[i] = head[idx]; head[idx] = i;
-    }
-  }
-
-  /* ==== tuning knobs (springy / super-fast mixer) ==== */
-  var REST_BALL = 1.22;        /* ball<->ball restitution (was 1.06)                        */
-  var REST_WALL = 0.70;        /* drum wall restitution (was 0.62)                          */
-  var OMEGA_MIX = 10.6;        /* blade spin during MIXING, rad/s (was a flat 3.15 → 3.4x) */
-  var OMEGA_REL = 1.90;        /* blades keep whipping during release (was 0.75 → 2.5x)   */
-  var DRAG_MIX  = 1.55;        /* how hard the spinning field drags balls along with it   */
-  var DRAG_REL  = 0.62;        /* release swirl (was 0.85)                                */
-  var V_CAP     = 26;          /* hard speed cap, x Rd (was 15)                           */
-  var BLADE_KICK = 0.55;       /* extra tangential+radial impulse from a fast blade       */
-  var MOUTH_KICK = 2.20;       /* max upward knock-back at the exit mouth, x Rd           */
-  var MAX_REL = 0;
-  var DBG = { peakV2:0, hits:0, mouth:0, blade:0, fly:0, maxImp:0 };
-
-  function collideBalls(){
-    buildGrid();
-    var cs = GRID.cell, cols = GRID.cols, rows = GRID.rows, head = GRID.head, nxt = GRID.next;
-    var passes = 5;
-    for(var pass=0; pass<passes; pass++){
-      var kick = (pass === 0);
-      for(var i=0;i<balls.length;i++){
-        var a = balls[i];
-        if(!a.alive) continue;
-        var gx = Math.floor(a.x/cs) + 1, gy = Math.floor(a.y/cs) + 1;
-        for(var oy=-1;oy<=1;oy++){
-          var yy = gy + oy;
-          if(yy < 0 || yy >= rows) continue;
-          for(var ox=-1;ox<=1;ox++){
-            var xx = gx + ox;
-            if(xx < 0 || xx >= cols) continue;
-            var j = head[yy*cols + xx];
-            while(j !== -1){
-              if(j > i && balls[j].alive) pairHit(a, balls[j], kick);
-              j = nxt[j];
-            }
-          }
-        }
-      }
-    }
-  }
-
-  function pairHit(a, b, kick){
-    var dx = b.x - a.x, dy = b.y - a.y;
-    var md = a.r + b.r;
-    var d2 = dx*dx + dy*dy;
-    if(d2 >= md*md || d2 < 1e-6) return;
-    var d = Math.sqrt(d2), nx = dx/d, ny = dy/d;
-    var ov = (md - d) * 0.50;
-    if(ov > 0.01){
-      a.x -= nx*ov; a.y -= ny*ov;
-      b.x += nx*ov; b.y += ny*ov;
-    }
-    if(!kick) return;
-    var rvx = b.vx - a.vx, rvy = b.vy - a.vy;
-    var vn = rvx*nx + rvy*ny;
-    if(vn >= 0) return;
-    var imp = -vn;
-    var e = (phase !== 'idle' && imp > 220) ? REST_BALL : 0.45;
-    var rel = Math.min(imp, MAX_REL);
-    var j = (1 + e) * rel * 0.5;
-    /* spring floor: a real clash throws the pair apart even if the hit was soft */
-    var jMin = (phase !== 'idle' && imp > 120) ? (imp * 0.30 + GEO.Rd * 0.18) : 0;
-    if(j < jMin) j = jMin;
-    DBG.hits++;
-    if(imp > DBG.maxImp) DBG.maxImp = imp;
-    a.vx -= j*nx; a.vy -= j*ny;
-    b.vx += j*nx; b.vy += j*ny;
-    /* right above the mouth the balls fight: whoever is heading down gets
-       knocked back up into the drum, so the exit queue is a real scramble */
-    if(GEO.Rd > 0 && (a.y + b.y) * 0.5 > GEO.cy + GEO.Rd*0.68 && imp > 300){
-      var up = Math.min(GEO.Rd * MOUTH_KICK, GEO.Rd*0.3 + imp*0.30);
-      if(a.vy >= b.vy){ a.vy -= up; a.vx -= nx*up*0.24; }
-      else { b.vy -= up; b.vx += nx*up*0.24; }
-      a.sq = Math.max(a.sq, Math.min(0.7, up / (GEO.Rd*4))); a.sqA = Math.atan2(ny, nx);
-      b.sq = a.sq; b.sqA = a.sqA;
-      DBG.mouth++;
-      if(sparks.length < 52){
-        sparks.push({ x:(a.x+b.x)/2, y:(a.y+b.y)/2, r:Math.min(a.r,b.r)*0.9, t:1, hue:(a.hue + ((Math.random()*120)|0)) % 360 });
-      }
-    }
-    /* hard clash: the slower ball ricochets off the pair and flies back out
-       across the open middle of the drum — the visible spring launch */
-    if(phase !== 'idle' && imp > 680){
-      var mx2 = (a.x + b.x)*0.5, my2 = (a.y + b.y)*0.5;
-      var ix = GEO.cx - mx2, iy = GEO.cy - my2;
-      var il = Math.sqrt(ix*ix + iy*iy) || 1;
-      var pk = Math.min(GEO.Rd*2.6, imp*0.15) * (0.60 + Math.random()*0.65);
-      var tgt = (a.vx*a.vx + a.vy*a.vy) < (b.vx*b.vx + b.vy*b.vy) ? a : b;
-      tgt.vx += ix/il*pk; tgt.vy += iy/il*pk - pk*0.18;
-      DBG.fly++;
-    }
-    if(imp > 95){
-      var sq = Math.min(0.55, imp/1700);
-      var ang = Math.atan2(ny, nx);
-      if(sq > a.sq){ a.sq = sq; a.sqA = ang; }
-      if(sq > b.sq){ b.sq = sq; b.sqA = ang; }
-      if(imp > 520 && sparks.length < 46){
-        sparks.push({ x:(a.x+b.x)/2, y:(a.y+b.y)/2, r:Math.min(a.r,b.r)*0.85, t:1, hue:(a.hue + ((Math.random()*120)|0)) % 360 });
-      }
-      if(imp > 300) hitSnd(imp);
-    }
-  }
-
-  function circleObstacle(b, ox, oy, or, rest){
-    var nx = b.x - ox, ny = b.y - oy;
-    var d = Math.sqrt(nx*nx + ny*ny);
-    var rr = b.r + or;
-    if(d >= rr || d < 1e-4) return;
-    nx /= d; ny /= d;
-    b.x = ox + nx*rr; b.y = oy + ny*rr;
-    var vn = b.vx*nx + b.vy*ny;
-    if(vn < 0){
-      b.vx -= (1 + (rest||0.5))*vn*nx;
-      b.vy -= (1 + (rest||0.5))*vn*ny;
-      if(-vn > 260) hitSnd(-vn);
-    }
-  }
-
-  function segCollide(b, x1, y1, x2, y2, rest, fric){
-    var dx = x2 - x1, dy = y2 - y1;
-    var L2 = dx*dx + dy*dy;
-    var t = L2 > 0 ? ((b.x-x1)*dx + (b.y-y1)*dy) / L2 : 0;
-    t = t < 0 ? 0 : (t > 1 ? 1 : t);
-    var px = x1 + dx*t, py = y1 + dy*t;
-    var nx = b.x - px, ny = b.y - py;
-    var d = Math.sqrt(nx*nx + ny*ny);
-    if(d >= b.r || d < 1e-4) return;
-    nx /= d; ny /= d;
-    b.x = px + nx*b.r; b.y = py + ny*b.r;
-    var vn = b.vx*nx + b.vy*ny;
-    if(vn < 0){
-      b.vx -= (1 + rest)*vn*nx;
-      b.vy -= (1 + rest)*vn*ny;
-      var tx = -ny, ty = nx;
-      var vt = b.vx*tx + b.vy*ty;
-      b.vx -= vt*fric*tx; b.vy -= vt*fric*ty;
-      if(-vn > 300) hitSnd(-vn*0.8);
-    }
-  }
-
-  function capsule(b, x1, y1, x2, y2, hw, rest, fric, omega){
-    var dx = x2 - x1, dy = y2 - y1;
-    var L2 = dx*dx + dy*dy;
-    var t = L2 > 0 ? ((b.x-x1)*dx + (b.y-y1)*dy) / L2 : 0;
-    t = t < 0 ? 0 : (t > 1 ? 1 : t);
-    var px = x1 + dx*t, py = y1 + dy*t;
-    var nx = b.x - px, ny = b.y - py;
-    var d = Math.sqrt(nx*nx + ny*ny);
-    var rr = b.r + hw;
-    if(d >= rr || d < 1e-4) return;
-    nx /= d; ny /= d;
-    b.x = px + nx*rr; b.y = py + ny*rr;
-    var svx = omega * (-(py - GEO.cy));
-    var svy = omega * (px - GEO.cx);
-    var rvx = b.vx - svx, rvy = b.vy - svy;
-    var vn = rvx*nx + rvy*ny;
-    if(vn < 0){
-      var rel = Math.max(vn, -GEO.Rd * 16);
-      b.vx -= (1 + rest)*rel*nx;
-      b.vy -= (1 + rest)*rel*ny;
-      var tx = -ny, ty = nx;
-      var vt = rvx*tx + rvy*ty;
-      b.vx -= vt*fric*tx; b.vy -= vt*fric*ty;
-      /* fast blade smack: the swept steel throws the ball along its sweep
-         and a little outward, so a hit reads as a hard spring kick */
-      if(Math.abs(omega) > 1.1){
-        var ssv = Math.sqrt(svx*svx + svy*svy);
-        if(ssv > GEO.Rd*1.1){
-          var ux = svx/ssv, uy = svy/ssv;
-          var rx = px - GEO.cx, ry = py - GEO.cy;
-          var rho = Math.sqrt(rx*rx + ry*ry) || 1;
-          var kick = Math.min(GEO.Rd*9, ssv*BLADE_KICK);
-          b.vx += (ux*0.86 + rx/rho*0.28) * kick;
-          b.vy += (uy*0.86 + ry/rho*0.28) * kick;
-          DBG.blade++;
-        }
-      }
-      if(-vn > 320) hitSnd(-vn);
-    }
-  }
-
-  function paddleHit(b){
-    var Rd = GEO.Rd, pht = Math.max(2.2, b.r*0.5);
-    for(var k=0;k<NB;k++){
-      var a = plateAng + k*(6.2831853/NB);
-      var ca = Math.cos(a), sa = Math.sin(a);
-      capsule(b, GEO.cx + ca*Rd*0.09, GEO.cy + sa*Rd*0.09,
-                 GEO.cx + ca*Rd*0.80, GEO.cy + sa*Rd*0.80,
-                 pht, 0.55, 0.14, OMEGA);
-    }
-  }
-
-  function collideEnv(b){
-    var cx = GEO.cx, cy = GEO.cy, Rd = GEO.Rd;
-    var dx = b.x - cx, dy = b.y - cy;
-    var d = Math.sqrt(dx*dx + dy*dy);
-    var lim = Rd - b.r;
-    var inMouth = false;
-    if(gateOpen && d > 1) inMouth = (dy/d) > Math.cos(GEO.th0);
-    if(d > lim && !inMouth){
-      var nx = dx/d, ny = dy/d;
-      b.x = cx + nx*lim; b.y = cy + ny*lim;
-      var vn = b.vx*nx + b.vy*ny;
-      if(vn > 0){
-        b.vx -= (1 + REST_WALL)*vn*nx;
-        b.vy -= (1 + REST_WALL)*vn*ny;
-        var tx = -ny, ty = nx;
-        var vt = b.vx*tx + b.vy*ty;
-        b.vx -= vt*0.10*tx; b.vy -= vt*0.10*ty;
-        if(vn > 430) hitSnd(vn*0.7);
-      }
-    }
-    /* the mouth edges are knife edges: no knob to perch on */
-    if(b.y < cy + Rd && d < Rd*1.05) paddleHit(b);
-    if(b.y > cy + Rd*0.4){
-      segCollide(b, GEO.lipA.x, GEO.lipA.y, cx - GEO.neckHW, GEO.neckY, 0.38, 0.12);
-      segCollide(b, GEO.lipB.x, GEO.lipB.y, cx + GEO.neckHW, GEO.neckY, 0.38, 0.12);
-      segCollide(b, cx - GEO.neckHW, GEO.neckY - 0.5, cx - GEO.neckHW, GEO.exitY + 40, 0.22, 0.08);
-      segCollide(b, cx + GEO.neckHW, GEO.neckY - 0.5, cx + GEO.neckHW, GEO.exitY + 40, 0.22, 0.08);
-    }
-  }
-
-  function stepPhysics(dt){
-    var i, b;
-    var cx = GEO.cx, cy = GEO.cy, Rd = GEO.Rd;
-    /* a big field drains hard; a handful of balls gets a gentler pull so a
-       small party still watches the scramble for a few seconds */
-    var suckK = Math.min(1, 0.45 + balls.length / 70);
-    plateAng += OMEGA*dt;
-    for(i=0;i<balls.length;i++){
-      b = balls[i];
-      if(!b.alive) continue;
-      b.vy += GRAV*dt;
-
-      var dx = b.x - cx, dy = b.y - cy;
-      var rho = Math.sqrt(dx*dx + dy*dy);
-      if(rho < Rd*0.995 && rho > 2 && Math.abs(OMEGA) > 0.02){
-        var tx = -dy/rho, ty = dx/rho;
-        var want = OMEGA*rho;
-        var cur = b.vx*tx + b.vy*ty;
-        var kk = Math.min(1, DRAG_K*dt);
-        var dsc = (want - cur)*kk;
-        b.vx += tx*dsc; b.vy += ty*dsc;
-      }
-      if(gateOpen && b.y > cy - Rd*0.1){
-        var w = Math.min(1, (b.y - (cy - Rd*0.1)) / (Rd*0.9));
-        if(w > 0){
-          /* the mouth is a drain: the deeper in the drum, the harder it sucks */
-          b.vx += ((cx - b.x)*(1.8 + 3.4*w*suckK) - b.vx*(1.25 + 1.3*w*suckK)) * w * dt;
-          b.vy += GRAV*(0.55 + 1.5*w*suckK)*w*dt;
-        }
-      }
-      /* collapsing black hole: nothing can rest once the drum starts to fold in */
-      if(shrink > 0.04){
-        var hx = cx - b.x, hy = (GEO.neckY + GEO.Rd*0.10) - b.y;
-        var hd = Math.sqrt(hx*hx + hy*hy) || 1;
-        var hf = GRAV * 1.5 * shrink;
-        b.vx += hx/hd * hf * dt;
-        b.vy += hy/hd * hf * dt;
-      }
-      b.x += b.vx*dt; b.y += b.vy*dt;
-
-      var dmp = Math.max(0, 1 - (phase === 'idle' ? 0.55 : 0.10)*dt);
-      b.vx *= dmp; b.vy *= dmp;
-      var vmax = Rd*V_CAP, sp2 = b.vx*b.vx + b.vy*b.vy;
-      if(sp2 > vmax*vmax){ var sc = vmax/Math.sqrt(sp2); b.vx *= sc; b.vy *= sc; sp2 = vmax*vmax; }
-      if(sp2 > DBG.peakV2) DBG.peakV2 = sp2;
-      b.sq *= Math.max(0, 1 - 7*dt);
-      if(b.sq < 0.002) b.sq = 0;
-    }
-
-    collideBalls();
-    for(i=0;i<balls.length;i++){
-      b = balls[i];
-      if(!b.alive) continue;
-      collideEnv(b);
-    }
-    for(i=0;i<balls.length;i++){
-      b = balls[i];
-      if(b.alive && b.y > GEO.exitY) eliminate(b);
-    }
-  }
-
-  function eliminate(b){
-    b.alive = false;
-    exitOrder.push(b.name);
-    pops.push({ x: GEO.cx + (Math.random()-0.5)*GEO.neckHW, y: GEO.exitY - 4, num:b.num, hue:b.hue, t:1 });
-    if(pops.length > 12) pops.shift();
-    tone(430 + Math.min(600, exitOrder.length*14), .1, 'triangle', .055);
-    noiseBurst(.06, .028);
-    renderLive();
-  }
-
-  /* ---------- phases ---------- */
-  function simulate(dt){
-    var steps = Math.min(8, Math.max(1, Math.ceil(dt / 0.0100)));
-    if(balls.length > 150) steps = Math.min(steps, 4);
-    var h = dt / steps;
-    for(var i=0;i<steps;i++){
-      stepPhysics(h);
-      if(phase === 'done') return;
-    }
-  }
-
-  function update(dtReal){
-    if(phase === 'done'){ return; }
-
-    if(phase === 'idle'){
-      simulate(dtReal);
-      syncCam(dtReal);
-      return;
-    }
-
-    var mul = fast ? 3 : 1;
-    var dt = dtReal * mul * slowmo;
-
-    if(phase === 'mix'){
-      mixT -= dt;
-      OMEGA = OMEGA_MIX * Math.min(1, (mixTotal - mixT) / 0.7);
-      var s = Math.max(1, Math.ceil(mixT));
-      if(mixT > 0 && s !== lastBeep){ lastBeep = s; tone(420 + (3-s)*110, .07, 'triangle', .05); }
-      simulate(dt);
-      if(mixT <= 0){ openGate(); }
-      updateLiveTxt();
-      syncCam(dtReal);
-      return;
-    }
-
-    /* release */
-    OMEGA += (OMEGA_REL - OMEGA) * Math.min(1, dt*1.4);
-    DRAG_K += (DRAG_REL - DRAG_K) * Math.min(1, dt*1.2);
-
-    /* anti-jam: keep jostling the queue at the mouth */
-    if(exitOrder.length !== lastExits){ lastExits = exitOrder.length; stallT = 0; }
-    else stallT += dt;
-    if(stallT > 0.9 && balls.length){
-      var power = Math.min(1.0, (stallT - 0.9)*1.2);
-      /* jostle is a hard downward shove now that the balls are springy */
-      for(var i=0;i<balls.length;i++){
-        var b = balls[i];
-        if(!b.alive) continue;
-        if(b.y > GEO.cy - GEO.Rd*0.25){
-          b.vx += (Math.random()-0.5) * power * GRAV * 0.55 * dt;
-          b.vy -= Math.random() * power * GRAV * 0.75 * dt;
-        }
-      }
-    }
-
-    var alive = aliveCount();
-    slowmo = alive > 5 ? 1 : (alive > 3 ? 0.8 : (alive > 0 ? 0.58 : 1));
-    if(!gateOpen) slowmo = 1;
-
-    if(alive <= 6) shrink = Math.min(1, shrink + dt * 0.16);
-    else if(stallT > 4) shrink = Math.min(1, shrink + dt * 0.22);
-    if(shrink > 0) applyShrink(shrink);
-
-    simulate(dt);
-    updateLiveTxt();
-    syncCam(dtReal);
-
-    alive = aliveCount();
-    if(rule === 'last'){ if(alive <= 1) stop(); }
-    else if(alive === 0) stop();
-  }
-
-  function syncCam(dt){
-    var target = camTarget();
-    var k = Math.min(1, dt*2.6);
-    cam.s += (target.s - cam.s)*k;
-    cam.x += (target.x - cam.x)*k;
-    cam.y += (target.y - cam.y)*k;
-  }
-
-  function camTarget(){
-    var i, b, n = 0, sx = 0, sy = 0;
-    if(phase === 'release' || phase === 'done'){
-      for(i=0;i<balls.length;i++){
-        b = balls[i];
-        if(b.alive){ n++; sx += b.x; sy += b.y; }
-      }
-      if(n > 0 && n <= 5){
-        var cx = sx/n, cy = sy/n;
-        var s = 1 + (5 - n) * 0.085;
-        return { s:s, x: cx*0.72 + GEO.cx*0.28, y: cy*0.62 + GEO.cy*0.38 };
-      }
-    }
-    return { s:1, x:GEO.cx, y:H/2 };
-  }
-
-  function updateLiveTxt(){
-    if(phase === 'idle') liveTxt.textContent = names.length ? TX.ready(names.length) : TX.wait;
-    else if(phase === 'mix') liveTxt.textContent = TX.mixing(Math.max(1, Math.ceil(mixT)));
-    else if(phase === 'release') liveTxt.textContent = TX.outing(aliveCount(), exitOrder.length);
-    else liveTxt.textContent = TX.doneTxt(balls.length);
-  }
-
-  /* ---------- finish ---------- */
-  function stop(){
-    if(phase === 'done') return;
-    phase = 'done'; finished = true;
-    document.getElementById('fastBtn').style.display = 'none';
-    fast = false;
-    var ranking = buildRanking();
-    renderResults(ranking);
-    liveTxt.textContent = TX.doneTxt(ranking.length);
-    flash = 0;
-    tone(880,.18,'triangle',.07);
-    setTimeout(function(){ tone(1320,.25,'triangle',.06); }, 140);
-    showFinish(ranking);
-  }
-
-  function buildRanking(){
-    var aliveNow = balls.filter(function(p){ return p.alive; }).map(function(p){ return p.name; });
-    var order;
-    if(rule === 'last'){
-      order = aliveNow.concat(exitOrder.slice().reverse());
-    } else {
-      order = exitOrder.slice();
-      aliveNow.forEach(function(n){ order.push(n); });
-    }
-    var seen = {}, out = [];
-    order.forEach(function(n){ if(!seen[n]){ seen[n] = 1; out.push(n); } });
-    balls.forEach(function(p){ if(!seen[p.name]){ seen[p.name] = 1; out.push(p.name); } });
-    return out;
-  }
-
-  var lastRanking = [];
-  function modeCount(){
-    if(mode === 'one') return 1;
-    if(mode === 'all') return lastRanking.length;
-    var el = document.getElementById('winnerN');
-    return Math.max(1, Math.min(lastRanking.length, +el.value || 1));
-  }
-
-  function chipHtml(name){
-    var hue = hueMap[name];
-    if(hue == null) hue = 210;
-    var num = numMap[name] || '';
-    return '<span class="ball-chip" style="background:hsl(' + hue + ',85%,52%)">' + esc(num) + '</span>';
-  }
-
-  function renderResults(ranking){
-    var box = document.getElementById('results');
-    var list = ranking || lastRanking;
-    if(!list.length){ box.innerHTML = '<div class="empty">' + TX.none + '</div>'; return; }
-    var limit = list.slice(0, Math.min(14, list.length));
-    var html = '';
-    limit.forEach(function(n, i){
-      html += '<div class="res-row"><span class="res-rank">' + (i+1) + '</span>' + chipHtml(n) +
-              '<span class="res-name">' + esc(n) + '</span><span class="res-tag">' +
-              (i===0 ? '🏆' : (i===1 ? '🥈' : (i===2 ? '🥉' : ''))) + '</span></div>';
-    });
-    box.innerHTML = html;
-  }
-
-  function renderLive(){
-    var box = document.getElementById('results');
-    var n = exitOrder.length;
-    if(!n){ box.innerHTML = '<div class="empty">' + TX.none + '</div>'; return; }
-    var html = '';
-    var from = Math.max(0, n - 25);
-    for(var i=n-1;i>=from;i--){
-      var nm = exitOrder[i], seq = i+1;
-      var hot = (i === n-1);
-      html += '<div class="res-row' + (hot ? ' hot' : '') + '">' +
-              '<span class="res-rank">' + seq + '</span>' + chipHtml(nm) +
-              '<span class="res-name">' + esc(nm) + '</span>' +
-              '<span class="res-tag">' + (hot ? '💨 ' + TX.nth(seq) : TX.nth(seq)) + '</span></div>';
-    }
-    box.innerHTML = html;
-  }
-
-  function showFinish(ranking){
-    lastRanking = ranking;
-    if(window.__setRank) window.__setRank(ranking);
-    var cnt = modeCount();
-    var wins = ranking.slice(0, cnt);
-    var html = '';
-    wins.forEach(function(n, i){
-      html += '<div class="win"><span class="medal">' + (i===0?'🏆':(i===1?'🥈':(i===2?'🥉':'✨'))) + '</span>' + chipHtml(n) +
-              '<span>' + esc(n) + '</span><span class="sub">' + TX.place(i+1) + '</span></div>';
-    });
-    if(ranking.length > cnt){
-      html += '<div class="empty" style="text-align:left;padding:8px 4px 0">' + TX.more(ranking.length - cnt) + '</div>';
-    }
-    openSheet(mode === 'all' ? TX.full : (cnt === 1 ? TX.win1 : TX.winN(cnt)),
-              rule === 'last' ? TX.titleLast : TX.titleFirst, html);
-  }
-
-  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-
-  document.getElementById('againBtn').onclick = function(){ sheet.classList.remove('show'); start(); };
-  document.getElementById('copyBtn').onclick = function(){
-    var txt = lastRanking.map(function(n,i){ return (i+1) + '. ' + n; }).join('\n');
-    copyText(txt);
-  };
-  function copyText(t){
-    try{
-      if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t); toast(TX.copied); return; }
-    }catch(e){}
-    try{
-      var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta);
-      ta.select(); document.execCommand('copy'); ta.remove(); toast(TX.copied);
-    }catch(e){ toast(TX.noCopy); }
-  }
-
-  /* ---------- drawing ---------- */
-  function ballGrad(b){
-    if(b.grad) return b.grad;
-    var g = ctx.createRadialGradient(-b.r*0.30, -b.r*0.36, b.r*0.05, 0, 0, b.r*1.02);
-    g.addColorStop(0, b.colHi);
-    g.addColorStop(0.55, b.col);
-    g.addColorStop(1, b.colLo);
-    b.grad = g;
-    return g;
-  }
-
-  function drawStars(){
-    for(var i=0;i<stars.length;i++){
-      var s = stars[i];
-      var al = 0.20 + 0.50 * (0.5 + 0.5*Math.sin(tNow*0.001 + s.tw));
-      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.2832);
-      ctx.fillStyle = palette.star;
-      ctx.globalAlpha = al * (palette.dark ? .85 : .38);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  function drawPaddles(){
-    var Rd = GEO.Rd;
-    var dir = OMEGA >= 0 ? 1 : -1;
-    /* 0..1: how close we are to full mixing speed (drives the motion trail) */
-    var spd = Math.min(1, Math.abs(OMEGA) / (OMEGA_MIX * 0.80));
-    ctx.lineCap = 'round';
-    for(var k=0;k<NB;k++){
-      var a = plateAng + k*(6.2831853/NB);
-      var ca = Math.cos(a), sa = Math.sin(a);
-      var x1 = GEO.cx + ca*Rd*0.09, y1 = GEO.cy + sa*Rd*0.09;
-      var x2 = GEO.cx + ca*Rd*0.80, y2 = GEO.cy + sa*Rd*0.80;
-
-      /* ---- motion-trail arcs: the ghost of the blade a moment ago ---- */
-      if(spd > 0.08){
-        var ghosts = 6;
-        var span = 0.050 + 0.085*spd;              /* radians swept per ghost */
-        for(var g=ghosts; g>=1; g--){
-          var ag = a - dir * span * g;
-          var cg = Math.cos(ag), sg = Math.sin(ag);
-          var fade = 1 - (g-1)/ghosts;
-          ctx.beginPath();
-          ctx.moveTo(GEO.cx + cg*Rd*0.13, GEO.cy + sg*Rd*0.13);
-          ctx.lineTo(GEO.cx + cg*Rd*0.80, GEO.cy + sg*Rd*0.80);
-          ctx.strokeStyle = palette.rimB;
-          ctx.globalAlpha = 0.34 * spd * fade * fade;
-          ctx.lineWidth = Math.max(4, Rd*0.052) * (0.32 + 0.68*fade);
-          ctx.stroke();
-        }
-        /* glowing sweep arc just inside the blade tips */
-        ctx.beginPath();
-        ctx.arc(GEO.cx, GEO.cy, Rd*0.80, Math.min(a, a - dir*span*ghosts), Math.max(a, a - dir*span*ghosts));
-        ctx.strokeStyle = palette.accent2;
-        ctx.globalAlpha = 0.16 * spd;
-        ctx.lineWidth = Math.max(3, Rd*0.026);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-      }
-
-      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2);
-      ctx.strokeStyle = palette.rib;
-      ctx.lineWidth = Math.max(7, Rd*0.055);
-      ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2);
-      ctx.strokeStyle = palette.dark ? 'rgba(255,255,255,.22)' : 'rgba(80,50,140,.18)';
-      ctx.lineWidth = Math.max(2.5, Rd*0.018);
-      ctx.stroke();
-      /* blade head + speed halo at high spin */
-      ctx.beginPath(); ctx.arc(x2, y2, Math.max(4, Rd*0.035), 0, 6.2832);
-      ctx.fillStyle = palette.rimB;
-      ctx.globalAlpha = .8; ctx.fill(); ctx.globalAlpha = 1;
-      if(spd > 0.25){
-        ctx.beginPath();
-        ctx.arc(x2, y2, Math.max(5, Rd*0.035) * (2.1 + 1.3*spd), 0, 6.2832);
-        ctx.strokeStyle = palette.accent2;
-        ctx.globalAlpha = 0.20 * spd;
-        ctx.lineWidth = Math.max(1.5, Rd*0.012);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-      }
-    }
-  }
-
-  function hexA(hex, a){
-    var h = String(hex || '#22d3ee').replace('#','');
-    if(h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
-    var n = parseInt(h, 16);
-    if(isNaN(n)) return 'rgba(34,211,238,' + a + ')';
-    return 'rgba(' + ((n>>16)&255) + ',' + ((n>>8)&255) + ',' + (n&255) + ',' + a + ')';
-  }
-
-  function drawGate(){
-    var a = GEO.lipA, b = GEO.lipB;
-    var open = gateVis;
-    var mx = (a.x+b.x)/2, my = (a.y+b.y)/2;
-    var dx = b.x-a.x, dy = b.y-a.y;
-    var len = Math.sqrt(dx*dx + dy*dy) || 1;
-    var ux = dx/len, uy = dy/len;
-    var al = 1 - open*1.05;
-    var thick = Math.max(9, GEO.Rd*0.095);
-
-    var lg = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
-    lg.addColorStop(0, palette.metalA);
-    lg.addColorStop(0.5, palette.gateB);
-    lg.addColorStop(1, palette.metalA);
-
-    if(al > 0.02){
-      var slide = (len*0.52 + 8) * open;
-      ctx.save();
-      ctx.lineCap = 'butt';
-      for(var s=-1;s<=1;s+=2){
-        var ox = ux*slide*s, oy = uy*slide*s;
-        var x1 = (s < 0 ? a.x : mx) + ox, y1 = (s < 0 ? a.y : my) + oy;
-        var x2 = (s < 0 ? mx : b.x) + ox, y2 = (s < 0 ? my : b.y) + oy;
-        ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2);
-        ctx.strokeStyle = lg;
-        ctx.globalAlpha = al;
-        ctx.lineWidth = thick;
-        ctx.stroke();
-        ctx.strokeStyle = palette.gateA;
-        ctx.lineWidth = Math.max(2, thick*0.42);
-        ctx.stroke();
-        ctx.strokeStyle = palette.gateB;
-        ctx.lineWidth = Math.max(1.2, thick*0.14);
-        ctx.globalAlpha = al*0.95;
-        ctx.stroke();
-      }
-      ctx.globalAlpha = al;
-      ctx.fillStyle = palette.gateB;
-      for(var s2=-1;s2<=1;s2+=2){
-        var px = (s2 < 0 ? a.x : b.x) + ux*slide*s2, py = (s2 < 0 ? a.y : b.y) + uy*slide*s2;
-        ctx.beginPath(); ctx.arc(px, py, thick*0.30, 0, 6.2832); ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-      ctx.restore();
-    }
-
-    /* mouth glow when open */
-    if(open > 0.05){
-      var mg = ctx.createRadialGradient(GEO.cx, GEO.cy + GEO.Rd*0.92, 2, GEO.cx, GEO.cy + GEO.Rd*0.92, GEO.Rd*0.46);
-      mg.addColorStop(0, hexA(palette.accent2, (0.34*open).toFixed(3)));
-      mg.addColorStop(1, hexA(palette.accent2, '0'));
-      ctx.beginPath(); ctx.arc(GEO.cx, GEO.cy + GEO.Rd*0.92, GEO.Rd*0.46, 0, 6.2832);
-      ctx.fillStyle = mg; ctx.fill();
-    }
-  }
-
-  function drawMachine(){
-    var cx = GEO.cx, cy = GEO.cy, Rd = GEO.Rd;
-    var i;
-
-    var glow = ctx.createRadialGradient(cx, cy, Rd*0.2, cx, cy, Rd*1.55);
-    glow.addColorStop(0, palette.dark ? 'rgba(130,100,255,.16)' : 'rgba(124,58,237,.10)');
-    glow.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.beginPath(); ctx.arc(cx, cy, Rd*1.55, 0, 6.2832);
-    ctx.fillStyle = glow; ctx.fill();
-
-    /* drum body */
-    var g1 = ctx.createRadialGradient(cx, cy - Rd*0.32, Rd*0.08, cx, cy, Rd*1.02);
-    g1.addColorStop(0, palette.drum1);
-    g1.addColorStop(1, palette.drum2);
-    ctx.beginPath(); ctx.arc(cx, cy, Rd, 0, 6.2832);
-    ctx.fillStyle = g1; ctx.fill();
-
-    /* rotating plate pattern */
-    ctx.save();
-    ctx.beginPath(); ctx.arc(cx, cy, Rd - 0.5, 0, 6.2832); ctx.clip();
-    ctx.lineCap = 'round';
-    for(i=0;i<6;i++){
-      var a = plateAng + i*1.0471976 + 0.26;
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a)*Rd*0.11, cy + Math.sin(a)*Rd*0.11);
-      ctx.lineTo(cx + Math.cos(a)*Rd*0.94, cy + Math.sin(a)*Rd*0.94);
-      ctx.strokeStyle = palette.rib;
-      ctx.lineWidth = Math.max(3, Rd*0.03);
-      ctx.stroke();
-    }
-    for(i=0;i<3;i++){
-      var rr = Rd*(0.33 + 0.23*i);
-      ctx.beginPath();
-      ctx.arc(cx, cy, rr, 0, 6.2832);
-      ctx.setLineDash([Rd*0.10, Rd*0.07]);
-      ctx.lineDashOffset = (i%2 ? -1 : 1) * plateAng * rr * 0.55;
-      ctx.strokeStyle = palette.ring;
-      ctx.lineWidth = Math.max(1, Rd*0.008);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-    ctx.restore();
-
-    drawPaddles();
-
-    /* hub */
-    ctx.beginPath(); ctx.arc(cx, cy, Math.max(5, Rd*0.075), 0, 6.2832);
-    ctx.fillStyle = palette.hub; ctx.fill();
-    ctx.strokeStyle = palette.rimA; ctx.lineWidth = Math.max(1.2, Rd*0.011); ctx.stroke();
-
-    /* rim */
-    var rg = ctx.createLinearGradient(cx-Rd, cy-Rd, cx+Rd, cy+Rd);
-    rg.addColorStop(0, palette.rimA);
-    rg.addColorStop(0.5, palette.rimB);
-    rg.addColorStop(1, palette.rimA);
-    var gapA = 1.5707963 + GEO.th0, gapB = 1.5707963 - GEO.th0 + 6.2831853;
-    ctx.beginPath(); ctx.arc(cx, cy, Rd + Rd*0.02, gapA, gapB);
-    ctx.strokeStyle = rg;
-    ctx.lineWidth = Math.max(4, Rd*0.045);
-    ctx.stroke();
-
-    /* bolts */
-    for(i=0;i<12;i++){
-      var ba = i*0.5235988 + 0.26;
-      ctx.beginPath();
-      ctx.arc(cx + Math.cos(ba)*(Rd + Rd*0.02), cy + Math.sin(ba)*(Rd + Rd*0.02), Math.max(1.2, Rd*0.012), 0, 6.2832);
-      ctx.fillStyle = palette.metalA;
-      ctx.globalAlpha = .9; ctx.fill(); ctx.globalAlpha = 1;
-    }
-
-    drawFunnel();
-    drawGate();
-  }
-
-  function drawFunnel(){
-    var cx = GEO.cx, neckY = GEO.neckY, nh = GEO.neckHW, exitY = GEO.exitY;
-    var a = GEO.lipA, b = GEO.lipB;
-
-    /* dark throat between the walls */
-    ctx.beginPath();
-    ctx.moveTo(a.x, a.y);
-    ctx.lineTo(cx - nh, neckY);
-    ctx.lineTo(cx - nh, exitY + 22);
-    ctx.lineTo(cx + nh, exitY + 22);
-    ctx.lineTo(cx + nh, neckY);
-    ctx.lineTo(b.x, b.y);
-    ctx.closePath();
-    var tg = ctx.createLinearGradient(cx, neckY, cx, exitY);
-    tg.addColorStop(0, palette.dark ? '#0b081a' : '#f3edfd');
-    tg.addColorStop(1, palette.dark ? '#000000' : '#ffffff');
-    ctx.fillStyle = tg;
-    ctx.fill();
-
-    /* swirling black-hole throat */
-    var now = tNow * 0.001;
-    for(var k=0;k<4;k++){
-      var t2 = (now*0.55 + k*0.25) % 1;
-      var yy = neckY + (exitY - neckY) * t2;
-      var rr = nh * (1.05 - t2*0.55);
-      ctx.beginPath();
-      ctx.ellipse(cx, yy, rr, Math.max(2, rr*0.26), 0, 0, 6.2832);
-      ctx.strokeStyle = hexA(palette.accent2, (0.30 - t2*0.24).toFixed(3));
-      ctx.lineWidth = Math.max(1, nh*0.10);
-      ctx.stroke();
-    }
-
-    /* funnel + chute walls */
-    var lg = ctx.createLinearGradient(cx - nh*2, neckY, cx + nh*2, neckY);
-    lg.addColorStop(0, palette.metalB);
-    lg.addColorStop(0.30, palette.metalA);
-    lg.addColorStop(0.5, palette.rimB);
-    lg.addColorStop(0.70, palette.metalA);
-    lg.addColorStop(1, palette.metalB);
-
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    var wMain = Math.max(7, GEO.Rd*0.075);
-
-    ctx.beginPath();
-    ctx.moveTo(a.x, a.y); ctx.lineTo(cx - nh, neckY);
-    ctx.moveTo(b.x, b.y); ctx.lineTo(cx + nh, neckY);
-    ctx.strokeStyle = lg;
-    ctx.lineWidth = wMain;
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(cx - nh, neckY); ctx.lineTo(cx - nh, exitY + 16);
-    ctx.moveTo(cx + nh, neckY); ctx.lineTo(cx + nh, exitY + 16);
-    ctx.strokeStyle = lg;
-    ctx.lineWidth = wMain*0.92;
-    ctx.stroke();
-
-    /* rim light inside the chute */
-    ctx.beginPath();
-    ctx.moveTo(cx - nh*0.55, neckY + 2); ctx.lineTo(cx - nh*0.55, exitY + 12);
-    ctx.moveTo(cx + nh*0.55, neckY + 2); ctx.lineTo(cx + nh*0.55, exitY + 12);
-    ctx.strokeStyle = palette.dark ? 'rgba(255,255,255,.20)' : 'rgba(255,255,255,.75)';
-    ctx.lineWidth = Math.max(1, wMain*0.20);
-    ctx.stroke();
-
-    /* exit slit */
-    ctx.beginPath();
-    ctx.ellipse(cx, exitY + 10, nh*0.95, Math.max(5, nh*0.34), 0, 0, 6.2832);
-    var eg = ctx.createRadialGradient(cx, exitY + 10, 1, cx, exitY + 10, nh*1.8);
-    eg.addColorStop(0, hexA(palette.accent2, '0.62'));
-    eg.addColorStop(1, hexA(palette.accent2, '0'));
-    ctx.fillStyle = eg;
-    ctx.globalAlpha = gateOpen ? .95 : .40;
-    ctx.fill();
-    ctx.globalAlpha = 1;
-  }
-
-  function drawBall(b){
-    var r = b.r;
-    ctx.save();
-    ctx.translate(b.x, b.y);
-    if(b.sq > 0.002){
-      ctx.rotate(b.sqA);
-      ctx.scale(1 + b.sq*0.22, 1 - b.sq*0.26);
-    }
-    ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.2832);
-    ctx.fillStyle = ballGrad(b);
-    ctx.fill();
-    ctx.lineWidth = Math.max(0.8, r*0.08);
-    ctx.strokeStyle = 'rgba(255,255,255,.45)';
-    ctx.stroke();
-
-    if(r >= 6.4){
-      var br = r*0.66;
-      ctx.beginPath(); ctx.arc(0, 0, br, 0, 6.2832);
-      ctx.fillStyle = 'rgba(255,255,255,.96)';
-      ctx.fill();
-      var txt = String(b.num);
-      var fs = br*1.46;
-      ctx.font = '900 ' + fs.toFixed(1) + 'px ui-sans-serif,system-ui,Pretendard,sans-serif';
-      var tw = ctx.measureText(txt).width;
-      var room = br*1.74;
-      if(tw > room){
-        fs = fs * room / tw;
-        ctx.font = '900 ' + fs.toFixed(1) + 'px ui-sans-serif,system-ui,Pretendard,sans-serif';
-      }
-      ctx.fillStyle = '#120d1f';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(txt, 0, fs*0.05);
-    } else {
-      ctx.beginPath(); ctx.arc(0, 0, Math.max(1, r*0.40), 0, 6.2832);
-      ctx.fillStyle = 'rgba(255,255,255,.92)';
-      ctx.fill();
-    }
-    ctx.restore();
-
-    if(showLabels && balls.length <= 44){
-      var label = b.name;
-      var fs2 = W < 620 ? 9 : 10.5;
-      ctx.font = '800 ' + fs2 + 'px Pretendard, system-ui, sans-serif';
-      var tw2 = ctx.measureText(label).width;
-      var lx = b.x + r + 4, ly = b.y + 3.4;
-      if(lx + tw2 > W - 4) lx = b.x - r - 4 - tw2;
-      ctx.globalAlpha = .9;
-      ctx.fillStyle = palette.labelBg;
-      roundRect(lx - 3, b.y - 8, tw2 + 6, 13, 4);
-      ctx.fill();
-      ctx.fillStyle = palette.label;
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'alphabetic';
-      ctx.fillText(label, lx, ly);
-      ctx.globalAlpha = 1;
-    }
-  }
-
-  function drawFx(){
-    var i;
-    for(i=sparks.length-1;i>=0;i--){
-      var s = sparks[i];
-      s.t -= 0.05;
-      if(s.t <= 0){ sparks.splice(i,1); continue; }
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r*(1.7 - s.t*0.7), 0, 6.2832);
-      ctx.strokeStyle = 'hsla(' + s.hue + ',96%,76%,' + (s.t*0.75).toFixed(3) + ')';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
-    for(i=pops.length-1;i>=0;i--){
-      var p = pops[i];
-      p.t -= 0.014;
-      p.y -= 0.55;
-      if(p.t <= 0){ pops.splice(i,1); continue; }
-      var a = Math.min(1, p.t*1.7);
-      var rad = GEO.neckHW*0.62;
-      ctx.beginPath(); ctx.arc(p.x, p.y - 4, rad, 0, 6.2832);
-      ctx.fillStyle = 'hsl(' + p.hue + ',88%,58%)';
-      ctx.globalAlpha = a*0.85;
-      ctx.fill();
-      ctx.globalAlpha = a;
-      ctx.fillStyle = '#fff';
-      ctx.font = '900 ' + Math.max(8, rad*1.1).toFixed(1) + 'px ui-sans-serif,system-ui,Pretendard,sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(String(p.num), p.x, p.y - 4);
-      ctx.globalAlpha = 1;
-    }
-  }
-
-  function draw(){
-    var i;
-    var bg = ctx.createRadialGradient(W/2, H*0.42, 10, W/2, H*0.45, Math.max(W,H)*0.78);
-    bg.addColorStop(0, palette.bg1);
-    bg.addColorStop(1, palette.bg2);
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
-
-    drawStars();
-
-    ctx.save();
-    ctx.translate(W/2, H/2);
-    ctx.scale(cam.s, cam.s);
-    ctx.translate(-cam.x, -cam.y);
-
-    drawMachine();
-
-    for(i=0;i<balls.length;i++){
-      if(balls[i].alive) drawBall(balls[i]);
-    }
-    drawFx();
-
-    /* winner halo */
-    if(phase === 'done' && rule === 'last'){
-      for(i=0;i<balls.length;i++){
-        if(!balls[i].alive) continue;
-        var b = balls[i];
-        var pr = b.r + 8 + Math.sin(tNow*0.006)*4;
-        ctx.beginPath(); ctx.arc(b.x, b.y, pr, 0, 6.2832);
-        ctx.strokeStyle = 'rgba(251,191,36,.85)';
-        ctx.lineWidth = 2.4;
-        ctx.stroke();
-      }
-    }
-    ctx.restore();
-
-    /* top-centre status pill + countdown */
-    if(phase === 'mix'){
-      var s = Math.max(1, Math.ceil(mixT));
-      var p2 = toScreen(GEO.cx, GEO.cy - GEO.Rd*0.45);
-      ctx.save();
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.globalAlpha = 0.92;
-      ctx.font = '900 ' + Math.round(Math.min(64, GEO.Rd*0.44)) + 'px ui-sans-serif,system-ui,Pretendard,sans-serif';
-      ctx.fillStyle = palette.text;
-      ctx.fillText(String(s), p2.x, p2.y);
-      ctx.globalAlpha = 0.7;
-      ctx.font = '900 12px ui-sans-serif,system-ui,Pretendard,sans-serif';
-      ctx.fillStyle = palette.accent2;
-      ctx.fillText(EN ? 'MIXING' : '믹싱 중', p2.x, p2.y - Math.min(64, GEO.Rd*0.44)*0.75);
-      ctx.restore();
-    }
-
-    if(flash > 0.02){
-      var p3 = toScreen(GEO.cx, GEO.cy - GEO.Rd*0.5);
-      ctx.save();
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.globalAlpha = Math.min(1, flash*1.4);
-      ctx.font = '900 ' + Math.round(Math.min(34, GEO.Rd*0.22)) + 'px ui-sans-serif,system-ui,Pretendard,sans-serif';
-      ctx.fillStyle = palette.accent2;
-      ctx.fillText(TX.opening, p3.x, p3.y);
-      ctx.restore();
-      flash -= 0.016;
-    }
-
-    if(phase === 'done'){
-      ctx.save();
-      ctx.textAlign = 'center';
-      ctx.font = '900 ' + (W < 620 ? 14 : 17) + 'px Pretendard, system-ui, sans-serif';
-      ctx.fillStyle = palette.text;
-      ctx.globalAlpha = .88;
-      ctx.fillText(TX.finish, W/2, H - 14);
-      ctx.restore();
-    }
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-  }
-
-  function toScreen(x, y){
-    return { x:(x - cam.x)*cam.s + W/2, y:(y - cam.y)*cam.s + H/2 };
-  }
-
-  function roundRect(x,y,w,h,r){
-    ctx.beginPath();
-    ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
-    ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
-    ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
-    ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
-  }
-
-  /* ---------- loop ---------- */
-  function loop(ts){
-    var dt = (ts - lastT) / 1000;
-    if(!isFinite(dt) || dt < 0) dt = 0;
-    if(dt > 0.05) dt = 0.05;
-    lastT = ts;
-    tNow = ts;
-    if(phase !== 'done'){
-      update(dt);
-      gateVis += ((gateOpen ? 1 : 0) - gateVis) * Math.min(1, dt*7);
-    }
-    draw();
-    requestAnimationFrame(loop);
-  }
-
-  resize();
-  rosterEl.value = EN
-    ? ['Alex','Sam','Jordan','Taylor','Casey','Riley','Morgan','Jamie','Quinn','Avery','Noah','Mia'].join(', ')
-    : ['1번','2번','3번','4번','5번','6번','7번','8번','9번','10번','11번','12번'].join(', ');
-  sync(true);
-  MAX_REL = Math.max(700, GEO.Rd * 28);
-  renderLive();
-  lastT = performance.now();
-  requestAnimationFrame(loop);
-
-  /* keep the palette in sync with the skin/theme selected by the party kit */
-  setTimeout(function(){ palette = pal(); resetGrads(); }, 0);
-  window.addEventListener('skinchanged', function(){ palette = pal(); resetGrads(); });
-  window.addEventListener('resize', function(){ MAX_REL = Math.max(700, GEO.Rd * 28); });
-
-  /* small hook so automated checks can read the live state */
-  window.__mixerState = function(){
-    return {
-      phase: phase, alive: aliveCount(), exits: exitOrder.length,
-      order: exitOrder.slice(), gate: gateOpen, omega: OMEGA,
-      geo: { cx:GEO.cx, cy:GEO.cy, Rd:GEO.Rd, th0:GEO.th0, mouthHW:GEO.mouthHW, neckHW:GEO.neckHW,
-             neckY:GEO.neckY, exitY:GEO.exitY, br:GEO.ballR, lip:GEO.lipRad, W:W, H:H, cam:{s:cam.s}, shrink:shrink, bottomY:GEO.bottomY },
-      dbg: { hits:DBG.hits, mouth:DBG.mouth, blade:DBG.blade, fly:DBG.fly, maxImp:+DBG.maxImp.toFixed(1),
-             peakV:+Math.sqrt(DBG.peakV2).toFixed(1),
-             peakVR:+(GEO.Rd ? Math.sqrt(DBG.peakV2)/GEO.Rd : 0).toFixed(2),
-             omega:+OMEGA.toFixed(2), drag:+DRAG_K.toFixed(2) },
-      balls: balls.map(function(b){ return { n:b.num, x:b.x, y:b.y, r:b.r, vx:b.vx, vy:b.vy, alive:b.alive }; })
-    };
-  };
-})();
-</script>
+<title>🎱 회전 믹서 드럼 · 놀이터</title>
+<script>try{var s=localStorage.getItem('pt-theme');if(!s){s=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}document.documentElement.setAttribute('data-theme',s);}catch(e){}</script>
 <style>
   :root{
     --bg:#05050c; --surface:#0f1020; --surface2:#181a2e; --ink:#f2f0ff; --muted:#9a97bb;
@@ -1557,7 +118,7 @@
 <body>
 <div class="topbar">
   <a class="back" href="../index.html">← 메인으로</a>
-  <div class="brand">🕳️ 블랙홀 생존전</div>
+  <div class="brand">🎱 회전 믹서 드럼</div>
   <div class="top-actions">
     <button class="icon-btn" id="labelBtn" title="이름 표시" style="width:auto;padding:0 10px;font-size:12px;font-weight:800">🏷️ 이름</button>
     <button class="icon-btn" id="sndBtn" title="소리">🔊</button>
@@ -1599,7 +160,7 @@
       <label>당첨 규칙</label>
       <div class="seg" id="ruleSeg">
         <button data-rule="last" class="on">최후 생존자</button>
-        <button data-rule="first">먼저 빨려간 순서</button>
+        <button data-rule="first">먼저 나간 순서</button>
       </div>
     </div>
 
@@ -1613,14 +174,14 @@
       <input class="num" id="winnerN" type="number" min="1" max="50" value="3" style="display:none" />
     </div>
 
-    <button class="go" id="startBtn">믹서 가동 🌀</button>
+    <button class="go" id="startBtn">드럼 가동 🌀</button>
     <button class="go ghost" id="fastBtn" style="display:none">⏩ 빨리 감기 ×3</button>
 
     <div>
-      <div class="sec-title"><span>빨려 들어간 순서</span></div>
+      <div class="sec-title"><span>나간 순서</span></div>
       <div class="results" id="results"><div class="empty">아직 아무도 없어요</div></div>
     </div>
-    <p class="hint">번호공이 회전판에서 서로 부딪히며 섞이다가, 아래 출구에서 서로를 쳐내고 튕겨 나가며 하나씩 빨려 들어갑니다. 공에 새겨진 숫자가 참가자 번호! 마지막까지 남은 공이 우승.</p>
+    <p class="hint">드럼이 빠르게 돌아가면 번호공들이 서로 부딪히며 통통 튀어 오릅니다. 아래 게이트가 열리면 좁은 입구 하나를 두고 서로를 쳐내며 순서가 뒤집히고, 공에 새겨진 숫자가 참가자 번호! 마지막까지 드럼에 남은 공이 우승.</p>
   </aside>
 </div>
 
@@ -1640,26 +201,76 @@
 <div id="toast"></div>
 
 <script>
+/* =====================================================================
+   🎱 01 회전 믹서 드럼 & 통통 튀는 번호공
+   Physical Spinning Drum Mixer & Bouncy Numbered Balls
+   ---------------------------------------------------------------------
+   Phase 1 (mix)     the drum floor spins up fast. The numbered rubber
+                     balls churn around, smack the rotating paddles and
+                     each other, and spring up out of the bowl.
+   Phase 2 (release) the bottom gate slides open with a mechanical
+                     clink. One narrow mouth (≈2.1 ball diameters) is
+                     all they get: they shove, block and knock each
+                     other back up at the lip, then drop through the
+                     clear chute into the exit tray.
+   Last ball left in the drum wins (or the exit order, in "first" rule).
+   ===================================================================== */
 (function(){
   "use strict";
+
+  /* ================= language ================= */
+  var EN = /^en/i.test(document.documentElement.lang || 'ko');
+  var TX = {
+    need2:   EN ? 'Add at least 2 players' : '참가자를 2명 이상 입력해 주세요',
+    cap:     EN ? 'Up to 300 players at a time' : '한 번에 300명까지 그릴 수 있어요',
+    wait:    EN ? 'Ready' : '대기 중',
+    ready:   function(n){ return EN ? n + ' numbered balls loaded' : '번호공 ' + n + '개 장전'; },
+    mixing:  function(s){ return (EN ? 'drum spinning · ' : '드럼 회전 · ') + s; },
+    gate:    EN ? 'GATE OPEN!' : '출구 개방!',
+    outing:  function(a,b){ return EN ? a + ' in drum · ' + b + ' out' : a + '개 남음 · ' + b + '개 배출'; },
+    doneTxt: function(n){ return EN ? 'Done · ' + n + ' ranked' : '종료 · ' + n + '명 순위 확정'; },
+    none:    EN ? 'Nobody yet' : '아직 아무도 없어요',
+    finish:  EN ? '🏁 All settled — check the results' : '🏁 결과 확인',
+    win1:    EN ? 'Last ball in the drum' : '드럼에 마지막까지 남은 공',
+    winN:    function(n){ return EN ? n + ' winners' : n + '명 당첨'; },
+    full:    EN ? 'Full order' : '전체 순위',
+    titleLast:  EN ? '🎱 Drum mixer results' : '🎱 회전 드럼 결과',
+    titleFirst: EN ? '🎱 Exit order' : '🎱 배출 순서',
+    more:    function(n){ return EN ? n + ' more are in the list below.' : '하위 ' + n + '명은 아래 순서 목록에서 확인하세요.'; },
+    place:   function(n){ return EN ? '#' + n : n + '위'; },
+    nth:     function(n){ return EN ? '#' + n : n + '번째'; },
+    copied:  EN ? 'Copied' : '복사했어요',
+    noCopy:  EN ? "Couldn't copy" : '복사가 안 됐어요',
+    labelsOn:  EN ? '🏷️ Names ON' : '🏷️ 이름 ON',
+    labelsOff: EN ? '🏷️ Names OFF' : '🏷️ 이름 OFF',
+    fastOn:  EN ? '⏩ Normal speed' : '⏩ 정상 속도',
+    fastOff: EN ? '⏩ Fast-forward ×3' : '⏩ 빨리 감기 ×3',
+    gateLbl:    EN ? 'EXIT GATE' : '출구 게이트',
+    gateClosed: EN ? 'LOCKED' : '잠김',
+    gateOpenTxt:EN ? 'OPEN' : '열림',
+    trayLbl:    EN ? 'EXIT TRAY' : '배출 트레이',
+    spinLbl:    EN ? 'SPINNING' : '회전 중'
+  };
 
   /* ---------- theme & sound ---------- */
   var root = document.documentElement;
   var soundOn = true;
   try { soundOn = localStorage.getItem('pt-sound') !== '0'; } catch(e){}
   var sndBtn = document.getElementById('sndBtn');
-  function paintSnd(){ sndBtn.textContent = soundOn ? '🔊' : '🔇'; }
+  function paintSnd(){ if(sndBtn) sndBtn.textContent = soundOn ? '🔊' : '🔇'; }
   paintSnd();
-  sndBtn.onclick = function(){ soundOn = !soundOn; paintSnd(); try{ localStorage.setItem('pt-sound', soundOn?'1':'0'); }catch(e){} if(soundOn) tone(660,.08,'sine',.05); };
-  document.getElementById('labelBtn').onclick = function(){
+  if(sndBtn) sndBtn.onclick = function(){ soundOn = !soundOn; paintSnd(); try{ localStorage.setItem('pt-sound', soundOn?'1':'0'); }catch(e){} if(soundOn) tone(660,.08,'sine',.05); };
+  var labelBtn = document.getElementById('labelBtn');
+  if(labelBtn) labelBtn.onclick = function(){
     showLabels = !showLabels;
-    this.textContent = showLabels ? '🏷️ 이름 ON' : '🏷️ 이름 OFF';
+    this.textContent = showLabels ? TX.labelsOn : TX.labelsOff;
   };
-  document.getElementById('themeBtn').onclick = function(){
+  var themeBtn = document.getElementById('themeBtn');
+  if(themeBtn) themeBtn.onclick = function(){
     var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     root.setAttribute('data-theme', next);
     try{ localStorage.setItem('pt-theme', next); }catch(e){}
-    palette = pal();
+    palette = pal(); resetGrads();
   };
 
   var actx = null;
@@ -1687,7 +298,7 @@
       var AC = window.AudioContext || window.webkitAudioContext;
       if(!AC) return;
       if(!actx) actx = new AC();
-      var rate = actx.sampleRate, len = Math.floor(rate * dur);
+      var rate = actx.sampleRate, len = Math.max(1, Math.floor(rate * dur));
       var buf = actx.createBuffer(1, len, rate), data = buf.getChannelData(0);
       for(var i=0;i<len;i++){ data[i] = (Math.random()*2-1) * (1 - i/len); }
       var src = actx.createBufferSource(); src.buffer = buf;
@@ -1695,10 +306,34 @@
       src.connect(g); g.connect(actx.destination); src.start();
     }catch(e){}
   }
+  var sndT = 0;
+  function hitSnd(power){
+    if(!soundOn) return;
+    var now = (window.performance && performance.now) ? performance.now() : Date.now();
+    if(now - sndT < 26) return;               /* keep it a rattle, not a roar */
+    sndT = now;
+    var v = Math.min(.055, .006 + power * 0.00004);
+    tone(190 + Math.random()*480, .035, 'triangle', v);
+  }
+  /* the gate latch: a short mechanical "clack" then a two-note chime */
+  function gateSound(){
+    noiseBurst(.10, .07);
+    tone(140, .10, 'square', .05);
+    setTimeout(function(){ tone(1180, .16, 'triangle', .055); }, 70);
+    setTimeout(function(){ tone(1560, .22, 'sine', .05); }, 190);
+  }
+  function landSnd(v){
+    if(!soundOn) return;
+    var now = (window.performance && performance.now) ? performance.now() : Date.now();
+    if(now - sndT < 30) return;
+    sndT = now;
+    tone(120 + Math.random()*90, .06, 'sine', Math.min(.045, .01 + v*0.00002));
+  }
 
   /* ---------- toast / sheet ---------- */
   var toastEl = document.getElementById('toast'), toastH = null;
   function toast(msg){
+    if(!toastEl) return;
     toastEl.textContent = msg; toastEl.classList.add('show');
     clearTimeout(toastH); toastH = setTimeout(function(){ toastEl.classList.remove('show'); }, 2200);
   }
@@ -1719,7 +354,7 @@
   var MAXP = 300;
   function parse(text){
     var seen = {}, out = [];
-    String(text).split(/[\n,;\t]+/).forEach(function(s){
+    String(text).split(/[\n,;\/\t]+/).forEach(function(s){
       s = s.replace(/\s+/g,' ').trim();
       if(!s) return;
       if(s.length > 14) s = s.slice(0,14);
@@ -1727,17 +362,16 @@
       if(seen[k]) return;
       seen[k] = 1; out.push(s);
     });
-    if(out.length > MAXP){ out = out.slice(0, MAXP); toast('한 번에 ' + MAXP + '명까지 그릴 수 있어요'); }
+    if(out.length > MAXP){ out = out.slice(0, MAXP); toast(TX.cap); }
     return out;
   }
   function sync(seedDefaults){
     names = parse(rosterEl.value);
-    cntEl.textContent = names.length + '명';
+    cntEl.textContent = EN ? names.length + ' players' : names.length + '명';
     var el = document.getElementById('winnerN');
     el.max = Math.max(1, names.length);
     if(+el.value > names.length) el.value = Math.max(1, names.length);
     if(seedDefaults) seedBoard();
-    buildLabels();
   }
   rosterEl.addEventListener('input', function(){ sync(true); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-preset]'), function(b){
@@ -1746,7 +380,7 @@
       if(n === 0){ rosterEl.value = ''; }
       else {
         var arr = [];
-        for(var i=1;i<=n;i++) arr.push(i + '번');
+        for(var i=1;i<=n;i++) arr.push(EN ? ('Player ' + i) : (i + '번'));
         rosterEl.value = arr.join(', ');
       }
       sync(true);
@@ -1768,283 +402,760 @@
     document.getElementById('winnerN').style.display = mode === 'n' ? 'block' : 'none';
   });
 
-  /* ---------- canvas ---------- */
+  /* =====================================================================
+     canvas & geometry
+     ===================================================================== */
   var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
   var W = 0, H = 0, DPR = 1;
+
+  var GEO = {
+    cx:0, cy:0, Rd:0, Rd0:0, rimW:0,
+    bottomY:0, lipY:0, lipA:{x:0,y:0}, lipB:{x:0,y:0},
+    mouthHW:0, th0:0, neckHW:0, neckY:0, exitY:0,
+    ballR:10, tray:{x:0,y:0,w:0,h:0}
+  };
+  var NB = 3;                    /* paddles on the drum floor */
+  var GRAV = 1500, GRAV_Z = 2200;
+  var GRID = { cell:40, cols:1, rows:1, head:null, next:null, cap:0 };
+  var MAX_REL = 900;
+
+  /* tuning knobs — the whole feel of the game lives here */
+  var OMEGA_IDLE = 0.85;         /* slow turn while waiting                  */
+  var OMEGA_MIX  = 9.60;         /* rad/s while churning (fast!)             */
+  var OMEGA_REL  = 2.35;         /* keeps turning during the release         */
+  var DRAG_MIX   = 0.60;         /* how hard the spinning floor drags balls  */
+  var DRAG_REL   = 0.95;
+  var REST_WALL  = 0.94;
+  var REST_BALL  = 1.16;         /* > 1 : the balls are made of rubber       */
+  var VMAX_K     = 10;           /* speed cap, × Rd per second               */
+  var BLADE_KICK = 0.52;
+  var MOUTH_KICK = 1.05;         /* upward knock-back at the lip, × Rd        */
+  var MIX_TIME   = 3.6;
+
+  var DBG = { hits:0, hops:0, mouth:0, blade:0, exits:0, maxImp:0, peakV:0 };
+
   function resize(){
     DPR = Math.min(window.devicePixelRatio || 1, 2);
     var r = cv.getBoundingClientRect();
     W = Math.max(320, r.width); H = Math.max(300, r.height);
     cv.width = Math.floor(W * DPR); cv.height = Math.floor(H * DPR);
     ctx.setTransform(DPR,0,0,DPR,0,0);
-    buildLabels();
+    var prev = { cx:GEO.cx, cy:GEO.cy, Rd:GEO.Rd, bottomY:GEO.bottomY };
+    layout();
+    if(prev.Rd > 0 && balls.length){
+      /* keep the running field inside the new drum */
+      var k = GEO.Rd / prev.Rd;
+      for(var i=0;i<balls.length;i++){
+        var b = balls[i];
+        b.x = GEO.cx + (b.x - prev.cx) * k;
+        b.y = GEO.bottomY - (prev.bottomY - b.y) * k;
+        b.r = Math.max(2.5, b.r * k);
+        b.grad = null;
+      }
+      GEO.ballR *= k;
+      layoutMouth(GEO.ballR);
+    } else {
+      seedBoard();
+    }
   }
   window.addEventListener('resize', resize);
 
+  function layout(){
+    var topM = H * 0.055;
+    var trayH = Math.max(42, Math.min(66, H * 0.100));
+    /* leave the strip at the very bottom free: the purpose banner lives there */
+    var trayBottom = H - Math.max(58, Math.min(74, H * 0.115));
+    var trayTop = trayBottom - trayH;
+    var vertical = Math.max(150, trayTop - topM - 4);
+
+    var Rd = Math.min(W * 0.415, vertical / 2.56);
+    Rd = Math.max(62, Rd);
+    GEO.Rd0 = Rd; GEO.Rd = Rd;
+    GEO.cx = W / 2;
+    GEO.rimW = Math.max(7, Rd * 0.088);
+
+    var groupH = Rd * 2.24;
+    GEO.cy = topM + Math.max(0, (vertical - groupH)) * 0.26 + Rd;
+    GEO.bottomY = GEO.cy + Rd;
+    GEO.neckY = GEO.bottomY + Math.max(6, Rd * 0.07);
+    GEO.exitY = Math.min(trayTop - 3, GEO.neckY + Math.max(22, Rd * 0.33));
+
+    var tw = Math.min(W * 0.86, Rd * 1.62);
+    GEO.tray = { x: GEO.cx - tw/2, y: trayTop, w: tw, h: trayH };
+
+    GRAV   = Rd * 5.2;
+    GRAV_Z = Rd * 13.0;
+    MAX_REL = Math.max(900, Rd * 9);
+  }
+
+  /* the mouth is one narrow slot at the bottom of the drum */
+  function layoutMouth(br){
+    var Rd = GEO.Rd;
+    GEO.ballR = br;
+    layout();                            /* refresh bottomY / exitY first  */
+    var Rd2 = GEO.Rd;
+    var dia = br * 2;
+    /* half-width of the mouth: the whole opening spans 2.1 ball diameters */
+    var want = dia * 1.05;
+    var mh = Math.min(Rd2 * 0.46, Math.max(want, Rd2 * 0.105));
+    GEO.mouthHW = mh;
+    GEO.th0 = Math.asin(Math.min(0.94, mh / Rd2));
+    GEO.neckHW = Math.max(br * 1.10, mh * 0.92);
+    GEO.lipY = GEO.cy + Rd2 * Math.cos(GEO.th0);
+    GEO.lipA = { x: GEO.cx - mh, y: GEO.lipY };
+    GEO.lipB = { x: GEO.cx + mh, y: GEO.lipY };
+  }
+
+  /* the drum contracts toward the fixed mouth once only a few balls are
+     left, so the last ones can never wedge themselves into a dead arch */
+  function applyShrink(k){
+    var Rd = GEO.Rd0 * (1 - 0.30 * k);
+    GEO.Rd = Math.max(GEO.ballR * 3.2, Rd);
+    GEO.cy = GEO.bottomY - GEO.Rd;
+    GEO.th0 = Math.asin(Math.min(0.93, GEO.mouthHW / GEO.Rd));
+    GEO.lipY = GEO.cy + GEO.Rd * Math.cos(GEO.th0);
+    GEO.lipA = { x: GEO.cx - GEO.mouthHW, y: GEO.lipY };
+    GEO.lipB = { x: GEO.cx + GEO.mouthHW, y: GEO.lipY };
+    GEO.neckY = GEO.bottomY + Math.max(6, GEO.Rd * 0.055);
+  }
+
+  /* =====================================================================
+     palette (3 skins: neon / xmas / classic)
+     ===================================================================== */
   function pal(){
-    var light = root.getAttribute('data-theme') === 'light';
-    return light ? {
-      dark:false, bg1:'#f7f5ff', bg2:'#ffffff', ink:'#241f45', muted:'#7b76a3',
-      star:'#3a2f6b', disk:'#7c3aed', disk2:'#a78bfa', core:'#2a1d55', glow:'rgba(124,58,237,.22)',
-      label:'#241f45', labelBg:'rgba(255,255,255,.72)', trail:'rgba(124,58,237,.35)'
-    } : {
-      dark:true, bg1:'#0c0a20', bg2:'#04030c', ink:'#f2f0ff', muted:'#8d88b8',
-      star:'#9f9bd8', disk:'#7c3aed', disk2:'#22d3ee', core:'#000000', glow:'rgba(167,139,250,.35)',
-      label:'#ffffff', labelBg:'rgba(10,8,28,.55)', trail:'rgba(167,139,250,.45)'
+    var skin = root.getAttribute('data-skin');
+    if(!skin) skin = root.getAttribute('data-theme') === 'light' ? 'classic' : 'neon';
+    if(skin === 'xmas') return {
+      dark:true, bg1:'#0a2b1d', bg2:'#03100a',
+      floor1:'#194a34', floor2:'#082419', floorEdge:'#041410',
+      wall:'#0b2a1d', rib:'rgba(255,255,255,.13)', ring:'rgba(52,211,153,.20)',
+      metal1:'#2f7a55', metal2:'#0b2318', rimHi:'#7ff0bb', rimLo:'#0a2b1d',
+      gate:'#e5e7eb', gate2:'#ef4444', accent:'#34d399', accent2:'#fbbf24',
+      glassA:'rgba(210,255,235,.20)', glassB:'rgba(255,255,255,.42)',
+      tray1:'#123b29', tray2:'#061a12', text:'#eafff5', muted:'#8fc3a9',
+      label:'#eafff5', labelBg:'rgba(4,18,13,.66)', gold:'#fbbf24'
+    };
+    if(skin === 'classic') return {
+      dark:false, bg1:'#fbf7ef', bg2:'#e9e0cd',
+      floor1:'#fffdf8', floor2:'#efe4d1', floorEdge:'#d9c9ad',
+      wall:'#e2d3b8', rib:'rgba(120,80,30,.16)', ring:'rgba(139,94,52,.20)',
+      metal1:'#e6d8bd', metal2:'#a98e68', rimHi:'#fff8ea', rimLo:'#8b6b45',
+      gate:'#f7f2e6', gate2:'#b45309', accent:'#8b5e34', accent2:'#b45309',
+      glassA:'rgba(255,255,255,.55)', glassB:'rgba(255,255,255,.85)',
+      tray1:'#dccbaa', tray2:'#b9a582', text:'#241a10', muted:'#83715c',
+      label:'#241a10', labelBg:'rgba(255,253,248,.86)', gold:'#a16207'
+    };
+    return {
+      dark:true, bg1:'#101027', bg2:'#05040f',
+      floor1:'#332c60', floor2:'#141029', floorEdge:'#0a0818',
+      wall:'#191430', rib:'rgba(196,181,253,.16)', ring:'rgba(167,139,250,.22)',
+      metal1:'#6a5cb8', metal2:'#231d44', rimHi:'#d8ccff', rimLo:'#1b1638',
+      gate:'#dbe4f0', gate2:'#22d3ee', accent:'#a78bfa', accent2:'#22d3ee',
+      glassA:'rgba(190,230,255,.16)', glassB:'rgba(255,255,255,.38)',
+      tray1:'#221c40', tray2:'#0b0918', text:'#f2f0ff', muted:'#8d88b8',
+      label:'#ffffff', labelBg:'rgba(10,8,28,.66)', gold:'#fbbf24'
     };
   }
   var palette = pal();
 
-  var parts = [], stars = [], running = false, finished = false, showLabels = false;
-  var elim = [], lastT = 0, tNow = 0, speed = 1, fast = false;
+  /* =====================================================================
+     state
+     ===================================================================== */
+  var balls = [], exitOrder = [], trayBalls = [], sparks = [], rings = [], confetti = [], pops = [];
+  var numMap = {}, hueMap = {};
+  var phase = 'idle';                 /* idle | mix | release | done */
+  var finished = false, fast = false, showLabels = false;
+  var mixT = 0, gateOpen = false, gateVis = 0, flash = 0, flashTxt = '';
+  var OMEGA = 0, plateAng = 0, DRAG_K = 1, shrink = 0, stallT = 0, lastExits = 0, lastBeep = 9;
+  var slowmo = 1, tNow = 0, lastT = 0, shakeT = 0;
+  var cam = { s:1, ts:1, fx:0, fy:0, tfx:0, tfy:0 };
   var liveTxt = document.getElementById('liveTxt');
+  var hint = document.getElementById('hint');
 
-  function buildStars(){
-    stars = [];
-    var n = Math.min(220, Math.floor(W*H/5200));
-    for(var i=0;i<n;i++){
-      stars.push({ x:Math.random()*W, y:Math.random()*H, r:Math.random()*1.4+.3, tw:Math.random()*6.28 });
-    }
+  var cam2 = cam;                     /* alias kept for the debug hook */
+
+  function aliveCount(){
+    var c = 0;
+    for(var i=0;i<balls.length;i++){ if(balls[i].alive) c++; }
+    return c;
   }
 
   function seedBoard(){
-    parts = []; elim = []; finished = false;
-    var n = names.length;
-    showLabels = n <= 18;
-    document.getElementById('labelBtn').textContent = showLabels ? '🏷️ 이름 ON' : '🏷️ 이름 OFF';
-    var maxR = Math.min(W,H) * 0.47;
-    var minR = Math.min(W,H) * 0.06;
-    for(var i=0;i<n;i++){
-      var a = (i / Math.max(1,n)) * Math.PI * 2 + Math.random()*0.5;
-      var r = maxR * (0.62 + Math.random()*0.36);
-      var hue = (i * 360 / Math.max(1,n) + 210) % 360;
-      parts.push({
-        name: names[i], a:a, r:r, r0:r,
-        va: (0.10 + Math.random()*0.16) * (Math.random()<0.15 ? -1 : 1),
-        vr: maxR / (13 + Math.random()*9),
-        hue: hue, alive: true, x:0, y:0, trail: [], tf:0, dead:0
-      });
-    }
-    running = false; fast = false;
+    balls = []; exitOrder = []; trayBalls = []; sparks = []; rings = []; confetti = []; pops = [];
+    numMap = {}; hueMap = {};
+    phase = 'idle'; finished = false; fast = false;
+    mixT = 0; gateOpen = false; gateVis = 0; flash = 0;
+    OMEGA = OMEGA_IDLE; plateAng = 0; shrink = 0; stallT = 0; lastExits = 0; lastBeep = 9;
+    slowmo = 1; DRAG_K = 1;
     document.getElementById('fastBtn').style.display = 'none';
-    liveTxt.textContent = '대기 중';
-    renderResults();
+    document.getElementById('fastBtn').textContent = TX.fastOff;
+    if(liveTxt) liveTxt.textContent = names.length ? TX.ready(names.length) : TX.wait;
+
+    var n = names.length;
+    showLabels = n > 0 && n <= 16;
+    if(labelBtn) labelBtn.textContent = showLabels ? TX.labelsOn : TX.labelsOff;
+
+    var Rd = GEO.Rd || 1;
+    var fill = Math.max(0.16, Math.min(0.30, 0.30));
+    var br = Rd * Math.min(0.115, Math.sqrt(fill / Math.max(1, n)) * 0.98);
+    br = Math.max(Rd * 0.0195, br);
+    GEO.ballR = br;
+    layoutMouth(br);
+
+    for(var i=0;i<n;i++){
+      var ang = i * 2.3999632 + 0.6;
+      var rr = (GEO.Rd - br*1.4) * Math.sqrt((i + 0.55) / Math.max(1, n)) * 0.94;
+      var hue = Math.round(i * 137.508) % 360;
+      balls.push({
+        name: names[i], num: i+1, hue: hue,
+        r: br * (0.94 + Math.random() * 0.12),
+        x: GEO.cx + Math.cos(ang) * rr,
+        y: GEO.cy + Math.sin(ang) * rr,
+        vx: (Math.random()-0.5) * 20, vy: (Math.random()-0.5) * 20,
+        z: 0, vz: 0,
+        sq: 0, sqA: 0, alive: true, seen: 0,
+        col:'hsl('+hue+',84%,55%)',
+        colHi:'hsl('+hue+',96%,80%)',
+        colLo:'hsl('+hue+',72%,27%)',
+        grad:null
+      });
+      numMap[names[i]] = i+1;
+      hueMap[names[i]] = hue;
+    }
+    cam.s = 1; cam.ts = 1;
+    cam.fx = cam.tfx = GEO.cx;
+    cam.fy = cam.tfy = GEO.cy + GEO.Rd * 0.45;
+    renderLive();
   }
 
-  function buildLabels(){ if(!cv.width) return; }
+  function resetGrads(){
+    for(var i=0;i<balls.length;i++) balls[i].grad = null;
+  }
 
-  function center(){ return { x:W/2, y:H/2 + (W<620 ? 0 : 4) }; }
-
+  /* ---------- start / stop ---------- */
   function start(){
-    if(names.length < 2){ toast('참가자를 2명 이상 입력해 주세요'); return; }
+    if(names.length < 2){ toast(TX.need2); return; }
     sync(false);
     seedBoard();
-    running = true; finished = false; speed = 1;
-    lastT = performance.now(); tNow = 0;
-    liveTxt.textContent = parts.length + '명 생존';
-    tone(180,.3,'sine',.07); tone(90,.6,'sine',.05);
+    phase = 'mix'; mixT = MIX_TIME; lastBeep = 9; gateOpen = false; gateVis = 0;
+    OMEGA = 0; DRAG_K = DRAG_MIX; finished = false; fast = false;
+    DBG.hits = 0; DBG.hops = 0; DBG.mouth = 0; DBG.blade = 0; DBG.exits = 0; DBG.maxImp = 0; DBG.peakV = 0;
+    if(liveTxt) liveTxt.textContent = TX.mixing(Math.ceil(MIX_TIME));
     document.getElementById('fastBtn').style.display = 'block';
+    document.getElementById('fastBtn').textContent = TX.fastOff;
+    noiseBurst(.45, .05);
+    tone(90, .55, 'sine', .07);
+    setTimeout(function(){ tone(140, .4, 'triangle', .05); }, 120);
   }
-
   function toggleFast(){
     fast = !fast;
-    document.getElementById('fastBtn').textContent = fast ? '⏩ 정상 속도' : '⏩ 빨리 감기 ×4';
+    document.getElementById('fastBtn').textContent = fast ? TX.fastOn : TX.fastOff;
   }
   document.getElementById('fastBtn').onclick = toggleFast;
   document.getElementById('startBtn').onclick = start;
 
-  function update(dt){
-    if(!running) return;
-    var c = center();
-    var alive = 0, i, p;
-    var maxR = Math.min(W,H) * 0.47;
-    for(i=0;i<parts.length;i++){
-      p = parts[i];
-      if(!p.alive) continue;
-      alive++;
-      var near = 1 - Math.min(1, p.r / maxR);
-      p.a += p.va * dt * (1 + near*4.2);
-      p.r -= p.vr * dt * (0.55 + near*near*5.5);
-      if(p.r <= Math.min(W,H)*0.028){
-        p.alive = false; p.dead = 1;
-        elim.push(p.name);
-        tone(320 - Math.random()*120, .12, 'sawtooth', .045);
-        noiseBurst(.12, .03);
-        continue;
-      }
-      var wob = Math.sin(tNow*0.0014 + i) * 4;
-      p.x = c.x + Math.cos(p.a) * (p.r + wob);
-      p.y = c.y + Math.sin(p.a) * (p.r + wob) * 0.86;
-      p.tf++;
-      if(p.tf % 3 === 0){ p.trail.push({x:p.x, y:p.y}); if(p.trail.length > 7) p.trail.shift(); }
-    }
-
-    if(rule === 'last'){
-      if(alive <= 1){ stop(true); }
-    } else {
-      if(alive === 0){ stop(true); }
-    }
-    if(alive === 0 && rule === 'last') stop(true);
-    if(running) liveTxt.textContent = alive + '명 생존';
+  function openGate(){
+    gateOpen = true; phase = 'release'; flash = 1; flashTxt = TX.gate;
+    stallT = 0; lastExits = 0;
+    gateSound();
+    setTimeout(function(){ noiseBurst(.3, .05); }, 60);
+    if(liveTxt) liveTxt.textContent = TX.outing(aliveCount(), 0);
   }
 
-  function draw(){
-    var i, p;
-    var g = ctx.createRadialGradient(W/2, H/2, 10, W/2, H/2, Math.max(W,H)*0.72);
-    g.addColorStop(0, palette.bg1); g.addColorStop(1, palette.bg2);
-    ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  /* =====================================================================
+     physics
+     ===================================================================== */
+  function gcell(){
+    var cs = Math.max(10, (GEO.ballR || 8) * 2.3 + 2);
+    var cols = Math.max(1, Math.ceil(W/cs) + 2);
+    var rows = Math.max(1, Math.ceil(H/cs) + 2);
+    var cells = cols * rows;
+    if(!GRID.head || GRID.head.length < cells){ GRID.head = new Int32Array(cells); }
+    if(!GRID.next || GRID.cap < balls.length + 1){ GRID.next = new Int32Array(balls.length + 8); GRID.cap = balls.length + 8; }
+    GRID.cell = cs; GRID.cols = cols; GRID.rows = rows;
+  }
 
-    // background stars
-    for(i=0;i<stars.length;i++){
-      var s = stars[i];
-      var al = 0.25 + 0.55 * (0.5 + 0.5*Math.sin(tNow*0.001 + s.tw));
-      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.2832);
-      ctx.fillStyle = palette.star; ctx.globalAlpha = al * (palette.dark ? .9 : .45);
-      ctx.fill(); ctx.globalAlpha = 1;
+  function buildGrid(){
+    gcell();
+    var cs = GRID.cell, cols = GRID.cols, rows = GRID.rows, head = GRID.head, nxt = GRID.next;
+    var cells = cols * rows;
+    for(var c=0;c<cells;c++) head[c] = -1;
+    for(var i=0;i<balls.length;i++){
+      var b = balls[i];
+      if(!b.alive) continue;
+      var gx = Math.floor(b.x/cs) + 1, gy = Math.floor(b.y/cs) + 1;
+      if(gx < 0 || gy < 0 || gx >= cols || gy >= rows) continue;
+      var idx = gy*cols + gx;
+      nxt[i] = head[idx]; head[idx] = i;
     }
+  }
 
-    var c = center();
-    var maxR = Math.min(W,H) * 0.47;
-
-    if(!running){
-      for(i=0;i<parts.length;i++){
-        var q = parts[i];
-        q.x = c.x + Math.cos(q.a) * q.r;
-        q.y = c.y + Math.sin(q.a) * q.r * 0.86;
-      }
-    }
-
-    // accretion disk rings
-    for(var k=0;k<5;k++){
-      var rr = maxR * (0.34 + k*0.15);
-      ctx.beginPath();
-      ctx.ellipse(c.x, c.y, rr, rr*0.86, tNow*0.00012*(k+1), 0, 6.2832);
-      ctx.strokeStyle = k % 2 ? palette.disk2 : palette.disk;
-      ctx.globalAlpha = palette.dark ? 0.10 : 0.14;
-      ctx.lineWidth = 1.4; ctx.stroke(); ctx.globalAlpha = 1;
-    }
-
-    // core glow
-    var cg = ctx.createRadialGradient(c.x, c.y, 2, c.x, c.y, maxR*0.42);
-    cg.addColorStop(0, palette.dark ? 'rgba(0,0,0,.98)' : 'rgba(60,40,120,.55)');
-    cg.addColorStop(.42, palette.glow);
-    cg.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.beginPath(); ctx.arc(c.x, c.y, maxR*0.42, 0, 6.2832);
-    ctx.fillStyle = cg; ctx.fill();
-
-    // event horizon ring
-    ctx.beginPath(); ctx.arc(c.x, c.y, Math.min(W,H)*0.028+2, 0, 6.2832);
-    ctx.strokeStyle = palette.disk2; ctx.globalAlpha = .75; ctx.lineWidth = 2; ctx.stroke(); ctx.globalAlpha = 1;
-
-    // stars(running particles)
-    for(i=0;i<parts.length;i++){
-      p = parts[i];
-      if(!p.alive){
-        if(p.dead > 0){
-          p.dead -= 0.03;
-          if(p.dead > 0){
-            var d = 1 - p.dead;
-            ctx.beginPath(); ctx.arc(p.x, p.y, 14*(1-d), 0, 6.2832);
-            ctx.strokeStyle = palette.disk2; ctx.globalAlpha = p.dead*.7; ctx.lineWidth = 2; ctx.stroke(); ctx.globalAlpha = 1;
+  function collideBalls(){
+    buildGrid();
+    var cs = GRID.cell, cols = GRID.cols, rows = GRID.rows, head = GRID.head, nxt = GRID.next;
+    for(var pass=0; pass<3; pass++){
+      var kick = (pass !== 2);
+      for(var i=0;i<balls.length;i++){
+        var a = balls[i];
+        if(!a.alive) continue;
+        var gx = Math.floor(a.x/cs) + 1, gy = Math.floor(a.y/cs) + 1;
+        for(var oy=-1;oy<=1;oy++){
+          var yy = gy + oy;
+          if(yy < 0 || yy >= rows) continue;
+          for(var ox=-1;ox<=1;ox++){
+            var xx = gx + ox;
+            if(xx < 0 || xx >= cols) continue;
+            var j = head[yy*cols + xx];
+            while(j !== -1){
+              if(j > i && balls[j].alive) pairHit(a, balls[j], kick, pass === 0);
+              j = nxt[j];
+            }
           }
         }
-        continue;
       }
-      // trail
-      for(var t=0;t<p.trail.length;t++){
-        var tp = p.trail[t];
-        ctx.beginPath(); ctx.arc(tp.x, tp.y, 1.6 + t*0.25, 0, 6.2832);
-        ctx.fillStyle = 'hsl(' + p.hue + ',85%,68%)';
-        ctx.globalAlpha = (t/p.trail.length) * .35;
-        ctx.fill();
+    }
+  }
+
+  function pairHit(a, b, kick, first){
+    /* a ball in the air flies over the others */
+    if(a.z > a.r * 0.55 || b.z > b.r * 0.55) return;
+    var dx = b.x - a.x, dy = b.y - a.y;
+    var md = a.r + b.r;
+    var d2 = dx*dx + dy*dy;
+    if(d2 >= md*md || d2 < 1e-6) return;
+    var d = Math.sqrt(d2), nx = dx/d, ny = dy/d;
+    var ov = (md - d) * 0.52;
+    a.x -= nx*ov; a.y -= ny*ov;
+    b.x += nx*ov; b.y += ny*ov;
+    if(!kick) return;
+    var rvx = b.vx - a.vx, rvy = b.vy - a.vy;
+    var vn = rvx*nx + rvy*ny;
+    if(vn >= 0) return;
+    var imp = -vn;
+    if(imp > DBG.maxImp) DBG.maxImp = imp;
+    var live = (phase === 'mix' || phase === 'release');
+    var e = live ? REST_BALL : 0.42;
+    var rel = Math.min(imp, MAX_REL);
+    var j = (1 + e) * rel * 0.5;
+    if(live && imp > 130) j += imp * 0.10;              /* rubber, not clay */
+    a.vx -= j*nx; a.vy -= j*ny;
+    b.vx += j*nx; b.vy += j*ny;
+    DBG.hits++;
+
+    /* --- the spring: a hard clash pops both balls up out of the floor --- */
+    if(live && imp > 240 && first){
+      var hop = Math.min(GEO.Rd * 2.6, imp * 0.20);
+      /* the ball that was hit (the slower one) flies higher */
+      var sa = a.vx*a.vx + a.vy*a.vy, sb = b.vx*b.vx + b.vy*b.vy;
+      if(sa < sb){ a.vz = Math.max(a.vz, hop); }
+      else { b.vz = Math.max(b.vz, hop); }
+      a.vz = Math.max(a.vz, hop*0.40); b.vz = Math.max(b.vz, hop*0.40);
+      DBG.hops++;
+      if(sparks.length < 26){
+        sparks.push({ x:(a.x+b.x)/2, y:(a.y+b.y)/2, r:Math.min(a.r,b.r)*1.1, t:1, hue:(a.hue + ((Math.random()*120)|0)) % 360 });
       }
-      ctx.globalAlpha = 1;
+    }
+    /* --- the mouth is a brawl: whoever is about to drop gets shoved back --- */
+    if(gateOpen && first && imp > 200){
+      var my = (a.y + b.y) * 0.5;
+      if(my > GEO.cy + GEO.Rd * 0.55){
+        var up = Math.min(GEO.Rd * MOUTH_KICK, GEO.Rd * 0.12 + imp * 0.24);
+        var victim = (a.y > b.y) ? a : b;
+        victim.vy -= up;
+        victim.vx += (Math.random() - 0.5) * up * 0.7;
+        victim.vz = Math.max(victim.vz, up * 0.55);
+        a.sq = Math.max(a.sq, Math.min(0.65, up / (GEO.Rd*3)));
+        b.sq = a.sq; a.sqA = Math.atan2(ny, nx); b.sqA = a.sqA;
+        DBG.mouth++;
+        if(sparks.length < 30){
+          sparks.push({ x:(a.x+b.x)/2, y:(a.y+b.y)/2, r:Math.min(a.r,b.r), t:1, hue:(b.hue + 40) % 360 });
+        }
+      }
+    }
+    /* --- squash & spark on decent hits --- */
+    if(imp > 110){
+      var sq = Math.min(0.5, imp/1900);
+      var ang = Math.atan2(ny, nx);
+      if(sq > a.sq){ a.sq = sq; a.sqA = ang; }
+      if(sq > b.sq){ b.sq = sq; b.sqA = ang; }
+      if(imp > 480 && sparks.length < 50){
+        sparks.push({ x:(a.x+b.x)/2, y:(a.y+b.y)/2, r:Math.min(a.r,b.r)*0.9, t:1, hue:(a.hue+((Math.random()*90)|0))%360 });
+      }
+      if(imp > 260) hitSnd(imp);
+    }
+  }
 
-      var near = 1 - Math.min(1, p.r/maxR);
-      var rad = 6 + near*3;
-      var pg = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad*3.1);
-      pg.addColorStop(0, 'hsla(' + p.hue + ',95%,75%,.95)');
-      pg.addColorStop(.35, 'hsla(' + p.hue + ',90%,60%,.5)');
-      pg.addColorStop(1, 'hsla(' + p.hue + ',90%,60%,0)');
-      ctx.beginPath(); ctx.arc(p.x, p.y, rad*3.1, 0, 6.2832); ctx.fillStyle = pg; ctx.fill();
-      ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, 6.2832);
-      ctx.fillStyle = 'hsl(' + p.hue + ',92%,72%)'; ctx.fill();
-      ctx.strokeStyle = palette.dark ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.95)';
-      ctx.lineWidth = 1.2; ctx.stroke();
+  function segCollide(b, x1, y1, x2, y2, rest, fric){
+    var dx = x2 - x1, dy = y2 - y1;
+    var L2 = dx*dx + dy*dy;
+    var t = L2 > 0 ? ((b.x-x1)*dx + (b.y-y1)*dy) / L2 : 0;
+    t = t < 0 ? 0 : (t > 1 ? 1 : t);
+    var px = x1 + dx*t, py = y1 + dy*t;
+    var nx = b.x - px, ny = b.y - py;
+    var d = Math.sqrt(nx*nx + ny*ny);
+    if(d >= b.r || d < 1e-4) return;
+    nx /= d; ny /= d;
+    b.x = px + nx*b.r; b.y = py + ny*b.r;
+    var vn = b.vx*nx + b.vy*ny;
+    if(vn < 0){
+      b.vx -= (1 + rest)*vn*nx;
+      b.vy -= (1 + rest)*vn*ny;
+      var tx = -ny, ty = nx;
+      var vt = b.vx*tx + b.vy*ty;
+      b.vx -= vt*fric*tx; b.vy -= vt*fric*ty;
+    }
+  }
 
-      // label (auto-hidden when the sky is crowded)
-      if(!showLabels || parts.length > 60) continue;
-      ctx.font = '800 ' + (W < 620 ? 9 : 10.5) + 'px Pretendard, system-ui, sans-serif';
-      var label = p.name;
-      var tw = ctx.measureText(label).width;
-      var lx = p.x + rad + 4, ly = p.y + 3.4;
-      if(lx + tw > W - 4) lx = p.x - rad - 4 - tw;
-      ctx.globalAlpha = .92;
-      ctx.fillStyle = palette.labelBg;
-      roundRect(lx - 3, p.y - 8, tw + 6, 13, 4); ctx.fill();
-      ctx.fillStyle = palette.label; ctx.textAlign = 'left';
-      ctx.fillText(label, lx, ly);
-      ctx.globalAlpha = 1;
+  /* a rotating paddle: a capsule that carries the drum's surface speed */
+  function capsule(b, x1, y1, x2, y2, hw, rest, fric, omega){
+    var dx = x2 - x1, dy = y2 - y1;
+    var L2 = dx*dx + dy*dy;
+    var t = L2 > 0 ? ((b.x-x1)*dx + (b.y-y1)*dy) / L2 : 0;
+    t = t < 0 ? 0 : (t > 1 ? 1 : t);
+    var px = x1 + dx*t, py = y1 + dy*t;
+    var nx = b.x - px, ny = b.y - py;
+    var d = Math.sqrt(nx*nx + ny*ny);
+    var rr = b.r + hw;
+    if(d >= rr || d < 1e-4) return;
+    nx /= d; ny /= d;
+    b.x = px + nx*rr; b.y = py + ny*rr;
+    var svx = omega * (-(py - GEO.cy));
+    var svy = omega * (px - GEO.cx);
+    var rvx = b.vx - svx, rvy = b.vy - svy;
+    var vn = rvx*nx + rvy*ny;
+    if(vn >= 0) return;
+    var rel = Math.max(vn, -MAX_REL);
+    b.vx -= (1 + rest)*rel*nx;
+    b.vy -= (1 + rest)*rel*ny;
+    /* a fast paddle throws the ball along its sweep — reads as a hard smack */
+    if(Math.abs(omega) > 1.2){
+      var ssv = Math.sqrt(svx*svx + svy*svy);
+      if(ssv > GEO.Rd * 1.1){
+        var ux = svx/ssv, uy = svy/ssv;
+        var rx = px - GEO.cx, ry = py - GEO.cy;
+        var rho = Math.sqrt(rx*rx + ry*ry) || 1;
+        var kick = Math.min(GEO.Rd*7, ssv * BLADE_KICK);
+        b.vx += (ux*0.94 + rx/rho*0.06) * kick;
+        b.vy += (uy*0.94 + ry/rho*0.06) * kick;
+        b.vz = Math.max(b.vz, Math.min(GEO.Rd*3.2, kick*0.32));
+        DBG.blade++;
+        if(DBG.blade % 3 === 0) hitSnd(400);
+      }
+    }
+  }
+
+  function paddles(b){
+    var Rd = GEO.Rd, pht = Math.max(2.4, b.r*0.52);
+    for(var k=0;k<NB;k++){
+      var a = plateAng + k*(6.2831853/NB);
+      var ca = Math.cos(a), sa = Math.sin(a);
+      capsule(b, GEO.cx + ca*Rd*0.15, GEO.cy + sa*Rd*0.15,
+                 GEO.cx + ca*Rd*0.86, GEO.cy + sa*Rd*0.86,
+                 pht, 0.55, 0.16, OMEGA);
+    }
+  }
+
+  function inMouthWindow(b){
+    var dy = b.y - GEO.cy, dx = b.x - GEO.cx;
+    if(dy <= 0) return false;
+    var a = Math.atan2(dy, dx);                       /* π/2 = straight down */
+    return Math.abs(a - 1.5707963) <= GEO.th0;
+  }
+
+  function collideEnv(b){
+    var cx = GEO.cx, cy = GEO.cy, Rd = GEO.Rd;
+    var dx = b.x - cx, dy = b.y - cy;
+    var d = Math.sqrt(dx*dx + dy*dy);
+    var lim = Rd - b.r;
+
+    /* the wall is closed everywhere except the open mouth, and a ball only
+       slips out once it has actually reached the lip line */
+    var through = gateOpen && b.y > GEO.lipY - b.r && inMouthWindow(b);
+
+    if(!through && d > lim && d > 1){
+      var nx = dx/d, ny = dy/d;
+      b.x = cx + nx*lim; b.y = cy + ny*lim;
+      var vn = b.vx*nx + b.vy*ny;
+      if(vn > 0){
+        var restW = (phase === 'mix') ? REST_WALL : (phase === 'idle' ? 0.5 : 0.62);
+        b.vx -= (1 + restW)*vn*nx;
+        b.vy -= (1 + restW)*vn*ny;
+        /* the spinning wall drags the ball along with it */
+        var tx = -ny, ty = nx;
+        var vt = b.vx*tx + b.vy*ty;
+        var want = OMEGA * Rd * 0.85;
+        b.vx += tx*(want - vt) * 0.10;
+        b.vy += ty*(want - vt) * 0.10;
+        /* the rubber rim scatters it back across the bowl instead of letting
+           it ride around the wall forever */
+        var scatK = (phase === 'mix') ? 0.40 : 0.14;
+        var scatter = Math.min(GEO.Rd*3.0, vn*scatK) * (Math.random()*2-1);
+        b.vx += tx*scatter; b.vy += ty*scatter;
+        if(phase === 'mix' && vn > GEO.Rd*1.6 && b.z < b.r*0.5){
+          b.vz = Math.max(b.vz, Math.min(GEO.Rd*2.0, vn*0.14));
+        }
+        if(vn > 420) hitSnd(vn*0.7);
+      }
+    }
+    if(b.z <= 0 && d < Rd*1.02) paddles(b);
+
+    if(b.y > GEO.lipY - b.r){
+      /* the funnel mouth and the chute below the drum */
+      if(b.y > GEO.lipY + b.r*0.5){
+        b.vx += (cx - b.x) * 0.11;                 /* slide toward the neck */
+      }
+      segCollide(b, GEO.lipA.x, GEO.lipA.y, cx - GEO.neckHW, GEO.neckY, 0.30, 0.10);
+      segCollide(b, GEO.lipB.x, GEO.lipB.y, cx + GEO.neckHW, GEO.neckY, 0.30, 0.10);
+      segCollide(b, cx - GEO.neckHW, GEO.neckY - 1, cx - GEO.neckHW, GEO.exitY + 30, 0.22, 0.10);
+      segCollide(b, cx + GEO.neckHW, GEO.neckY - 1, cx + GEO.neckHW, GEO.exitY + 30, 0.22, 0.10);
+    }
+  }
+
+  function stepPhysics(h){
+    var i, b, cx = GEO.cx, cy = GEO.cy, Rd = GEO.Rd;
+    plateAng += OMEGA*h;
+    var live = (phase === 'mix' || phase === 'release');
+
+    for(i=0;i<balls.length;i++){
+      b = balls[i];
+      if(!b.alive) continue;
+
+      /* --- vertical hop (cosmetic but it is what makes them "bounce") --- */
+      if(b.z > 0 || b.vz > 0){
+        b.vz -= GRAV_Z*h;
+        b.z += b.vz*h;
+        if(b.z <= 0){
+          b.z = 0;
+          var land = b.vz;
+          if(land < -GEO.Rd*0.55){
+            b.vz = -land * 0.32;
+            b.z = 0.001;
+            landSnd(-land);
+            if(rings.length < 26) rings.push({ x:b.x, y:b.y, r:b.r*0.9, t:1 });
+          } else {
+            b.vz = 0;
+          }
+        }
+      }
+
+      var air = b.z > b.r * 0.5;
+
+      /* --- gravity in the floor plane (the drum holds them up while it spins) --- */
+      if(!air) b.vy += GRAV * (phase === 'mix' ? 0.40 : 1) * h;
+
+      var dx = b.x - cx, dy = b.y - cy;
+      var rho = Math.sqrt(dx*dx + dy*dy);
+
+      if(!air && rho < Rd*0.999 && rho > 2 && Math.abs(OMEGA) > 0.02){
+        /* the spinning floor drags the balls around with it */
+        var tx = -dy/rho, ty = dx/rho;
+        var want = OMEGA * rho;
+        var cur = b.vx*tx + b.vy*ty;
+        var kk = Math.min(1, DRAG_K * h);
+        var dsc = (want - cur) * kk;
+        b.vx += tx*dsc; b.vy += ty*dsc;
+        /* the floor is a shallow bowl: it rolls the balls toward the middle */
+        if(phase === 'mix'){
+          b.vx -= dx/rho * GRAV * 0.42 * (rho/Rd) * h;
+          b.vy -= dy/rho * GRAV * 0.42 * (rho/Rd) * h;
+        }
+        /* a little turbulence keeps the middle busy */
+        var turb = Math.min(1, Math.abs(OMEGA) / OMEGA_MIX) * GRAV * 0.22;
+        b.vx += (Math.random()-0.5) * turb * h;
+        b.vy += (Math.random()-0.5) * turb * h;
+      }
+
+      /* --- the open gate is a drain: everything rolls toward the mouth --- */
+      if(gateOpen && !air && b.y > cy - Rd*0.15){
+        var w = Math.min(1, (b.y - (cy - Rd*0.15)) / (Rd*0.95));
+        if(w > 0){
+          b.vx += ((cx - b.x) * (1.6 + 2.6*w) - b.vx * (1.1 + 0.9*w)) * w * h;
+          b.vy += GRAV * (0.30 + 0.85*w) * w * h;
+        }
+      }
+
+      /* --- squeezed drum: nothing can rest while the bowl is closing in --- */
+      if(shrink > 0.05 && !air){
+        var hx = cx - b.x, hy = (GEO.lipY + 2) - b.y;
+        var hd = Math.sqrt(hx*hx + hy*hy) || 1;
+        var hf = GRAV * 1.05 * shrink;
+        b.vx += hx/hd * hf * h;
+        b.vy += hy/hd * hf * h;
+      }
+
+      b.x += b.vx*h; b.y += b.vy*h;
+
+      var dmp = Math.max(0, 1 - (air ? 0.02 : (phase === 'idle' ? 1.4 : 0.16))*h);
+      b.vx *= dmp; b.vy *= dmp;
+      var vmax = Rd * VMAX_K, sp2 = b.vx*b.vx + b.vy*b.vy;
+      if(sp2 > vmax*vmax){ var sc = vmax/Math.sqrt(sp2); b.vx *= sc; b.vy *= sc; sp2 = vmax*vmax; }
+      if(sp2 > DBG.peakV) DBG.peakV = sp2;
+      b.sq *= Math.max(0, 1 - 7*h);
+      if(b.sq < 0.002) b.sq = 0;
+      if(b.seen) b.seen -= h;
     }
 
-    if(finished){
-      ctx.textAlign = 'center';
-      ctx.font = '900 ' + (W < 620 ? 15 : 19) + 'px Pretendard, system-ui, sans-serif';
-      ctx.fillStyle = palette.ink;
-      ctx.globalAlpha = .9;
-      ctx.fillText('💫 수축 완료 · 결과 확인', W/2, H - 22);
-      ctx.globalAlpha = 1;
+    collideBalls();
+    for(i=0;i<balls.length;i++){
+      b = balls[i];
+      if(b.alive) collideEnv(b);
     }
-    ctx.textAlign = 'left';
+    for(i=0;i<balls.length;i++){
+      b = balls[i];
+      if(b.alive && b.y > GEO.exitY) exitBall(b);
+    }
   }
 
-  function roundRect(x,y,w,h,r){
-    ctx.beginPath();
-    ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
-    ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
-    ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
-    ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+  function exitBall(b){
+    b.alive = false;
+    exitOrder.push(b.name);
+    DBG.exits++;
+    trayBalls.push({ num:b.num, hue:b.hue, t:0 });
+    if(trayBalls.length > 12) trayBalls.shift();
+    pops.push({ x: GEO.cx + (Math.random()-0.5)*GEO.neckHW*0.7, y: GEO.exitY - 6, num:b.num, hue:b.hue, t:1 });
+    if(pops.length > 10) pops.shift();
+    tone(430 + Math.min(620, exitOrder.length*12), .10, 'triangle', .05);
+    noiseBurst(.05, .022);
+    renderLive();
   }
 
-  function loop(ts){
-    var dt = Math.min(0.05, (ts - lastT) / 1000) * (fast ? 4 : 1);
-    lastT = ts; tNow = ts;
-    if(running) update(dt);
-    draw();
-    requestAnimationFrame(loop);
+  /* =====================================================================
+     phases
+     ===================================================================== */
+  function simulate(dt){
+    var h = 1/180;
+    var steps = Math.round(dt / h);
+    if(steps < 1) steps = 1;
+    if(steps > 8) steps = 8;
+    if(balls.length > 170 && steps > 4) steps = 4;
+    var hh = dt / steps;
+    for(var i=0;i<steps;i++){
+      stepPhysics(hh);
+      if(phase === 'done') return;
+    }
   }
 
-  function stop(done){
-    if(!running) return;
-    running = false; finished = true;
-    document.getElementById('fastBtn').style.display = 'none';
-    fast = false;
-    document.getElementById('fastBtn').textContent = '⏩ 빨리 감기 ×4';
-    var ranking = buildRanking();
-    renderResults(ranking);
-    liveTxt.textContent = '종료 · ' + ranking.length + '명 순위 확정';
-    tone(880,.18,'triangle',.07);
-    setTimeout(function(){ tone(1320,.25,'triangle',.06); }, 140);
-    showFinish(ranking);
+  function update(dtReal){
+    if(phase === 'done'){
+      updateCam(dtReal);
+      for(var c=confetti.length-1;c>=0;c--){
+        var cf = confetti[c];
+        cf.vy += GRAV*0.35*dtReal; cf.x += cf.vx*dtReal; cf.y += cf.vy*dtReal;
+        cf.rot += cf.vr*dtReal; cf.t -= dtReal*0.30;
+        if(cf.t <= 0 || cf.y > H + 30) confetti.splice(c,1);
+      }
+      return;
+    }
+
+    if(phase === 'idle'){
+      OMEGA = OMEGA_IDLE;
+      simulate(dtReal * 0.85);
+      syncLiveTxt();
+      updateCam(dtReal);
+      return;
+    }
+
+    var mul = fast ? 3 : 1;
+    var flow = 1;
+    if(phase === 'release'){
+      var q = aliveCount();
+      flow = 1 + Math.min(4.2, Math.max(0, (q - 10) / 30));
+    }
+    var dt = dtReal * mul * slowmo * flow;
+    if(dt > 0.085) dt = 0.085;            /* keep the physics honest on slow phones */
+
+    if(phase === 'mix'){
+      mixT -= dt;
+      var ramp = Math.min(1, (MIX_TIME - mixT) / 0.55);
+      OMEGA = OMEGA_MIX * ramp;
+      var s = Math.max(1, Math.ceil(mixT));
+      if(mixT > 0 && s !== lastBeep){ lastBeep = s; tone(430 + (3-s)*120, .07, 'triangle', .05); }
+      simulate(dt);
+      if(mixT <= 0) openGate();
+      syncLiveTxt();
+      updateCam(dtReal);
+      return;
+    }
+
+    /* ---- release ---- */
+    OMEGA += (OMEGA_REL - OMEGA) * Math.min(1, dt*1.3);
+    DRAG_K += (DRAG_REL - DRAG_K) * Math.min(1, dt*1.1);
+
+    if(exitOrder.length !== lastExits){ lastExits = exitOrder.length; stallT = 0; }
+    else stallT += dt;
+
+    /* anti-jam: someone always keeps kicking the pile at the lip */
+    if(stallT > 0.85 && !gateOpen === false){
+      var power = Math.min(1, (stallT - 0.85) * 1.1);
+      for(var i=0;i<balls.length;i++){
+        var b = balls[i];
+        if(!b.alive) continue;
+        if(b.y > GEO.cy - GEO.Rd*0.2){
+          b.vx += (Math.random()-0.5) * power * GRAV * 0.5 * dt;
+          b.vy -= Math.random() * power * GRAV * 0.55 * dt;
+          b.vz = Math.max(b.vz, power * GEO.Rd * 0.9);
+        }
+      }
+    }
+
+    var alive = aliveCount();
+    slowmo = alive > 5 ? 1 : (alive > 3 ? 0.82 : (alive > 0 ? 0.62 : 1));
+
+    if(alive <= 5) shrink = Math.min(1, shrink + dt * 0.18);
+    else if(stallT > 4) shrink = Math.min(1, shrink + dt * 0.22);
+    if(shrink > 0) applyShrink(shrink);
+
+    simulate(dt);
+    syncLiveTxt();
+    updateCam(dtReal);
+
+    alive = aliveCount();
+    if(rule === 'last'){ if(alive <= 1) stop(); }
+    else if(alive === 0) stop();
   }
+
+  function updateCam(dt){
+    var alive = aliveCount();
+    var target = 1;
+    if((phase === 'release') && alive > 0 && alive <= 5) target = 1.0 + (5 - alive) * 0.075;
+    if(phase === 'done') target = 1;
+    cam.ts = target;
+    var k = Math.min(1, dt*2.4);
+    cam.s += (cam.ts - cam.s) * k;
+    cam.tfx = GEO.cx;
+    cam.tfy = GEO.cy + GEO.Rd * 0.42;
+    cam.fx += (cam.tfx - cam.fx) * k;
+    cam.fy += (cam.tfy - cam.fy) * k;
+  }
+
+  function syncLiveTxt(){
+    if(!liveTxt) return;
+    if(phase === 'idle') liveTxt.textContent = names.length ? TX.ready(names.length) : TX.wait;
+    else if(phase === 'mix') liveTxt.textContent = TX.mixing(Math.max(1, Math.ceil(mixT)));
+    else if(phase === 'release') liveTxt.textContent = TX.outing(aliveCount(), exitOrder.length);
+    else liveTxt.textContent = TX.doneTxt(balls.length);
+  }
+
+  /* =====================================================================
+     ranking / results
+     ===================================================================== */
+  var lastRanking = [];
 
   function buildRanking(){
-    var aliveNow = parts.filter(function(p){ return p.alive; }).map(function(p){ return p.name; });
+    var aliveNow = balls.filter(function(p){ return p.alive; }).map(function(p){ return p.name; });
     var order;
     if(rule === 'last'){
-      order = aliveNow.concat(elim.slice().reverse());
+      order = aliveNow.concat(exitOrder.slice().reverse());
     } else {
-      order = elim.slice();
+      order = exitOrder.slice();
       aliveNow.forEach(function(n){ order.push(n); });
     }
-    // ensure all names present
     var seen = {}, out = [];
-    order.forEach(function(n){ if(!seen[n]){ seen[n]=1; out.push(n); } });
-    parts.forEach(function(p){ if(!seen[p.name]){ seen[p.name]=1; out.push(p.name); } });
+    order.forEach(function(n){ if(!seen[n]){ seen[n] = 1; out.push(n); } });
+    balls.forEach(function(p){ if(!seen[p.name]){ seen[p.name] = 1; out.push(p.name); } });
     return out;
   }
 
-  var lastRanking = [];
   function modeCount(){
     if(mode === 'one') return 1;
     if(mode === 'all') return lastRanking.length;
@@ -2052,15 +1163,41 @@
     return Math.max(1, Math.min(lastRanking.length, +el.value || 1));
   }
 
+  function chipHtml(name){
+    var hue = hueMap[name];
+    if(hue == null) hue = 210;
+    var num = numMap[name] || '';
+    return '<span class="ball-chip" style="background:hsl(' + hue + ',85%,52%)">' + esc(num) + '</span>';
+  }
+
   function renderResults(ranking){
     var box = document.getElementById('results');
     var list = ranking || lastRanking;
-    if(!list.length){ box.innerHTML = '<div class="empty">아직 아무도 없어요</div>'; return; }
-    var limit = rule === 'last' ? list.slice(0, Math.min(10, list.length)) : list.slice(0, Math.min(12, list.length));
+    if(!list.length){ box.innerHTML = '<div class="empty">' + TX.none + '</div>'; return; }
+    var limit = list.slice(0, Math.min(14, list.length));
     var html = '';
     limit.forEach(function(n, i){
-      html += '<div class="res-row"><span class="res-rank">' + (i+1) + '</span><span class="res-name">' + esc(n) + '</span><span class="res-tag">' + (i===0 ? '🏆' : (i===1?'🥈':(i===2?'🥉':''))) + '</span></div>';
+      html += '<div class="res-row"><span class="res-rank">' + (i+1) + '</span>' + chipHtml(n) +
+              '<span class="res-name">' + esc(n) + '</span><span class="res-tag">' +
+              (i===0 ? '🏆' : (i===1 ? '🥈' : (i===2 ? '🥉' : ''))) + '</span></div>';
     });
+    box.innerHTML = html;
+  }
+
+  function renderLive(){
+    var box = document.getElementById('results');
+    var n = exitOrder.length;
+    if(!n){ box.innerHTML = '<div class="empty">' + TX.none + '</div>'; return; }
+    var html = '';
+    var from = Math.max(0, n - 25);
+    for(var i=n-1;i>=from;i--){
+      var nm = exitOrder[i], seq = i+1;
+      var hot = (i === n-1);
+      html += '<div class="res-row' + (hot ? ' hot' : '') + '">' +
+              '<span class="res-rank">' + seq + '</span>' + chipHtml(nm) +
+              '<span class="res-name">' + esc(nm) + '</span>' +
+              '<span class="res-tag">' + (hot ? '💨 ' + TX.nth(seq) : TX.nth(seq)) + '</span></div>';
+    }
     box.innerHTML = html;
   }
 
@@ -2071,12 +1208,14 @@
     var wins = ranking.slice(0, cnt);
     var html = '';
     wins.forEach(function(n, i){
-      html += '<div class="win"><span class="medal">' + (i===0?'🏆':(i===1?'🥈':(i===2?'🥉':'✨'))) + '</span><span>' + esc(n) + '</span><span class="sub">' + (i+1) + '위</span></div>';
+      html += '<div class="win"><span class="medal">' + (i===0?'🏆':(i===1?'🥈':(i===2?'🥉':'✨'))) + '</span>' + chipHtml(n) +
+              '<span>' + esc(n) + '</span><span class="sub">' + TX.place(i+1) + '</span></div>';
     });
     if(ranking.length > cnt){
-      html += '<div class="empty" style="text-align:left;padding:8px 4px 0">하위 ' + (ranking.length - cnt) + '명은 아래 순서 목록에서 확인하세요.</div>';
+      html += '<div class="empty" style="text-align:left;padding:8px 4px 0">' + TX.more(ranking.length - cnt) + '</div>';
     }
-    openSheet(mode === 'all' ? '전체 순위' : (cnt === 1 ? '최후 생존자' : cnt + '명 당첨'), rule === 'last' ? '🕳️ 블랙홀 결과' : '🕳️ 먼저 빨려간 순서', html);
+    openSheet(mode === 'all' ? TX.full : (cnt === 1 ? TX.win1 : TX.winN(cnt)),
+              rule === 'last' ? TX.titleLast : TX.titleFirst, html);
   }
 
   function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -2088,21 +1227,918 @@
   };
   function copyText(t){
     try{
-      if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t); toast('복사했어요'); return; }
+      if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t); toast(TX.copied); return; }
     }catch(e){}
     try{
       var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta);
-      ta.select(); document.execCommand('copy'); ta.remove(); toast('복사했어요');
-    }catch(e){ toast('복사가 안 됐어요'); }
+      ta.select(); document.execCommand('copy'); ta.remove(); toast(TX.copied);
+    }catch(e){ toast(TX.noCopy); }
   }
 
+  function stop(){
+    if(phase === 'done') return;
+    phase = 'done'; finished = true;
+    document.getElementById('fastBtn').style.display = 'none';
+    fast = false;
+    var ranking = buildRanking();
+    renderResults(ranking);
+    syncLiveTxt();
+    flash = 0;
+    burstConfetti(rule === 'last' ? 90 : 60);
+    tone(880,.18,'triangle',.07);
+    setTimeout(function(){ tone(1320,.25,'triangle',.06); }, 140);
+    setTimeout(function(){ showFinish(ranking); }, 260);
+  }
+
+  function burstConfetti(n){
+    var cols = ['#fbbf24','#f472b6','#38bdf8','#34d399','#a78bfa','#fb7185','#fde68a'];
+    for(var i=0;i<n;i++){
+      confetti.push({
+        x: GEO.cx + (Math.random()-0.5)*GEO.Rd*1.6,
+        y: -20 - Math.random()*H*0.35,
+        vx: (Math.random()-0.5)*160,
+        vy: 40 + Math.random()*120,
+        w: 5 + Math.random()*7, h: 3 + Math.random()*5,
+        rot: Math.random()*6.28, vr: (Math.random()-0.5)*9,
+        col: cols[(Math.random()*cols.length)|0],
+        t: 1 + Math.random()*0.8
+      });
+    }
+  }
+
+  /* =====================================================================
+     drawing helpers
+     ===================================================================== */
+  function roundRect(x,y,w,h,r){
+    r = Math.min(r, w/2, h/2);
+    ctx.beginPath();
+    ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+    ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+    ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+    ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+  }
+
+  function hexA(hex, a){
+    var h = String(hex || '#22d3ee').replace('#','');
+    if(h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+    var n = parseInt(h, 16);
+    if(isNaN(n)) return 'rgba(34,211,238,' + a + ')';
+    return 'rgba(' + ((n>>16)&255) + ',' + ((n>>8)&255) + ',' + (n&255) + ',' + a + ')';
+  }
+
+  function applyCam(){
+    var s = cam.s;
+    if(s === 1) return;
+    ctx.translate(cam.fx, cam.fy);
+    ctx.scale(s, s);
+    ctx.translate(-cam.fx, -cam.fy);
+  }
+
+  /* ---------- the drum ---------- */
+  function drawBackground(){
+    var bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, palette.bg1);
+    bg.addColorStop(0.55, palette.bg2);
+    bg.addColorStop(1, palette.bg2);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    /* a soft pool of light on the floor under the machine */
+    var cx = GEO.cx, cy = GEO.cy;
+    var lg = ctx.createRadialGradient(cx, cy + GEO.Rd*0.35, GEO.Rd*0.1, cx, cy + GEO.Rd*0.35, GEO.Rd*1.75);
+    lg.addColorStop(0, palette.dark ? hexA(palette.accent, '.13') : 'rgba(255,225,170,.55)');
+    lg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.beginPath(); ctx.arc(cx, cy + GEO.Rd*0.35, GEO.Rd*1.75, 0, 6.2832);
+    ctx.fillStyle = lg; ctx.fill();
+
+    /* floor grid: it is a machine on a table, not outer space */
+    ctx.save();
+    ctx.strokeStyle = palette.dark ? 'rgba(255,255,255,.035)' : 'rgba(120,90,50,.07)';
+    ctx.lineWidth = 1;
+    var step = Math.max(26, GEO.Rd*0.19);
+    for(var x=(W/2)%step; x<W; x+=step){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+    for(var y=(H*0.1)%step; y<H; y+=step){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+    ctx.restore();
+  }
+
+  function drawBowl(){
+    var cx = GEO.cx, cy = GEO.cy, Rd = GEO.Rd, rw = GEO.rimW;
+
+    /* drop shadow of the whole machine */
+    var sg = ctx.createRadialGradient(cx, cy + Rd*0.72, Rd*0.5, cx, cy + Rd*0.72, Rd*1.22);
+    sg.addColorStop(0, 'rgba(0,0,0,.42)');
+    sg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.beginPath(); ctx.ellipse(cx, cy + Rd*0.78, Rd*1.12, Rd*0.52, 0, 0, 6.2832);
+    ctx.fillStyle = sg; ctx.fill();
+
+    /* ---- outer casing (thick metal ring) ---- */
+    var cg = ctx.createLinearGradient(cx - Rd, cy - Rd, cx + Rd*0.9, cy + Rd);
+    cg.addColorStop(0, palette.metal1);
+    cg.addColorStop(0.42, palette.metal2);
+    cg.addColorStop(0.62, palette.metal1);
+    cg.addColorStop(1, palette.metal2);
+    ctx.beginPath(); ctx.arc(cx, cy, Rd + rw, 0, 6.2832);
+    ctx.fillStyle = cg; ctx.fill();
+
+    /* casing bevels: light on the top-left, dark on the bottom-right */
+    ctx.beginPath(); ctx.arc(cx, cy, Rd + rw*0.55, Math.PI*0.98, Math.PI*1.98);
+    ctx.strokeStyle = hexA(palette.rimHi, palette.dark ? '0.55' : '0.9');
+    ctx.lineWidth = Math.max(1.4, rw*0.30);
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, Rd + rw*0.55, Math.PI*0.02, Math.PI*0.96);
+    ctx.strokeStyle = hexA(palette.rimLo, palette.dark ? '0.75' : '0.55');
+    ctx.lineWidth = Math.max(1.4, rw*0.32);
+    ctx.stroke();
+
+    /* bolts around the casing */
+    var bolts = 14;
+    for(var i=0;i<bolts;i++){
+      var a = i * 6.2831853/bolts + 0.20;
+      var bx = cx + Math.cos(a)*(Rd + rw*0.48), by = cy + Math.sin(a)*(Rd + rw*0.48);
+      ctx.beginPath(); ctx.arc(bx, by, Math.max(1.2, rw*0.16), 0, 6.2832);
+      ctx.fillStyle = hexA(palette.rimHi, '0.85'); ctx.fill();
+      ctx.beginPath(); ctx.arc(bx, by + Math.max(0.6, rw*0.06), Math.max(1, rw*0.10), 0, 6.2832);
+      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fill();
+    }
+
+    /* ---- the inner wall of the drum: a dark band that gives the depth ---- */
+    var wg = ctx.createRadialGradient(cx, cy, Rd*0.62, cx, cy, Rd*1.02);
+    wg.addColorStop(0, hexA(palette.wall, '0'));
+    wg.addColorStop(0.72, hexA(palette.wall, palette.dark ? '0.55' : '0.45'));
+    wg.addColorStop(1, hexA(palette.wall, '1'));
+    ctx.beginPath(); ctx.arc(cx, cy, Rd, 0, 6.2832);
+    ctx.fillStyle = wg; ctx.fill();
+
+    /* ---- the floor ---- */
+    var fg = ctx.createRadialGradient(cx - Rd*0.20, cy - Rd*0.30, Rd*0.05, cx, cy, Rd*1.02);
+    fg.addColorStop(0, palette.floor1);
+    fg.addColorStop(0.62, palette.floor2);
+    fg.addColorStop(1, palette.floorEdge);
+    ctx.beginPath(); ctx.arc(cx, cy, Rd*0.995, 0, 6.2832);
+    ctx.fillStyle = fg; ctx.fill();
+
+    /* ---- grooves cut into the floor (they turn with the plate) ---- */
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, Rd*0.995, 0, 6.2832); ctx.clip();
+    ctx.lineCap = 'round';
+    for(var k=0;k<4;k++){
+      var rr = Rd*(0.30 + k*0.215);
+      ctx.beginPath();
+      ctx.arc(cx, cy, rr, 0, 6.2832);
+      ctx.setLineDash([Rd*0.09, Rd*0.055]);
+      ctx.lineDashOffset = (k%2 ? -1 : 1) * plateAng * rr * 0.9;
+      ctx.strokeStyle = palette.ring;
+      ctx.lineWidth = Math.max(1, Rd*0.011);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    /* ---- radial ribs welded to the floor ---- */
+    var ribs = 8;
+    for(var r2=0;r2<ribs;r2++){
+      var a2 = plateAng * 0.98 + r2 * (6.2831853/ribs);
+      var ca = Math.cos(a2), sa = Math.sin(a2);
+      ctx.beginPath();
+      ctx.moveTo(cx + ca*Rd*0.13, cy + sa*Rd*0.13);
+      ctx.lineTo(cx + ca*Rd*0.95, cy + sa*Rd*0.95);
+      ctx.strokeStyle = palette.rib;
+      ctx.lineWidth = Math.max(2, Rd*0.026);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx + ca*Rd*0.13, cy + sa*Rd*0.13 + Math.max(1, Rd*0.012));
+      ctx.lineTo(cx + ca*Rd*0.95, cy + sa*Rd*0.95 + Math.max(1, Rd*0.012));
+      ctx.strokeStyle = 'rgba(0,0,0,.16)';
+      ctx.lineWidth = Math.max(1, Rd*0.010);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    /* ---- a band of light sweeping round with the plate ---- */
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, Rd*0.995, 0, 6.2832); ctx.clip();
+    for(var sw=0; sw<2; sw++){
+      var a0 = plateAng*0.98 + sw*Math.PI + 0.4;
+      var mg2 = ctx.createRadialGradient(cx, cy, Rd*0.18, cx, cy, Rd*0.99);
+      mg2.addColorStop(0, hexA(palette.rimHi, '0'));
+      mg2.addColorStop(0.75, hexA(palette.rimHi, palette.dark ? '0.055' : '0.10'));
+      mg2.addColorStop(1, hexA(palette.rimHi, '0'));
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, Rd*0.99, a0, a0 + 0.55);
+      ctx.closePath();
+      ctx.fillStyle = mg2;
+      ctx.fill();
+    }
+    ctx.restore();
+
+    /* ---- hub ---- */
+    var hg = ctx.createRadialGradient(cx - Rd*0.02, cy - Rd*0.03, 1, cx, cy, Rd*0.11);
+    hg.addColorStop(0, hexA(palette.rimHi, '0.95'));
+    hg.addColorStop(1, palette.metal2);
+    ctx.beginPath(); ctx.arc(cx, cy, Math.max(6, Rd*0.10), 0, 6.2832);
+    ctx.fillStyle = hg; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, Math.max(4, Rd*0.065), 0, 6.2832);
+    ctx.fillStyle = palette.metal2; ctx.fill();
+  }
+
+  function drawPaddles(){
+    var Rd = GEO.Rd;
+    var spd = Math.min(1, Math.abs(OMEGA) / (OMEGA_MIX*0.85));
+    var dir = OMEGA >= 0 ? 1 : -1;
+    var w0 = Math.max(5, Rd*0.078);            /* half width at the hub   */
+    var w1 = w0 * 0.74;                        /* half width at the tip   */
+    ctx.save();
+    ctx.translate(GEO.cx, GEO.cy);
+    for(var k=0;k<NB;k++){
+      var a = plateAng + k*(6.2831853/NB);
+
+      /* speed smear behind a fast paddle */
+      if(spd > 0.12){
+        for(var g=5; g>=1; g--){
+          ctx.save();
+          ctx.rotate(a - dir*(0.05 + 0.075*spd)*g);
+          ctx.globalAlpha = 0.26 * spd * (1 - (g-1)/5);
+          ctx.fillStyle = hexA(palette.rimHi, '0.75');
+          bladeShape(Rd, w0, w1);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      ctx.save();
+      ctx.rotate(a);
+
+      /* cast shadow on the floor (light comes from the top-left) */
+      ctx.save();
+      ctx.translate(Rd*0.018, Rd*0.022);
+      ctx.globalAlpha = 0.42;
+      ctx.fillStyle = 'rgba(0,0,0,.55)';
+      bladeShape(Rd, w0, w1);
+      ctx.fill();
+      ctx.restore();
+      ctx.globalAlpha = 1;
+
+      /* the steel bar itself */
+      var bgr = ctx.createLinearGradient(0, -w0, 0, w0*1.2);
+      bgr.addColorStop(0, hexA(palette.rimHi, '0.98'));
+      bgr.addColorStop(0.34, palette.metal1);
+      bgr.addColorStop(1, palette.metal2);
+      ctx.fillStyle = bgr;
+      bladeShape(Rd, w0, w1);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,.30)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      /* lit top edge */
+      ctx.beginPath();
+      ctx.moveTo(Rd*0.17, -w0*0.86);
+      ctx.lineTo(Rd*0.85, -w1*0.80);
+      ctx.strokeStyle = hexA(palette.rimHi, '0.85');
+      ctx.lineWidth = Math.max(1.2, w0*0.20);
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      /* the tip glows when it is really whipping around */
+      if(spd > 0.2){
+        ctx.beginPath();
+        ctx.arc(Rd*0.86, 0, w1*(1.5 + spd*1.3), 0, 6.2832);
+        ctx.strokeStyle = hexA(palette.accent2, (0.24*spd).toFixed(3));
+        ctx.lineWidth = Math.max(1.5, Rd*0.010);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function bladeShape(Rd, w0, w1){
+    ctx.beginPath();
+    ctx.moveTo(Rd*0.16, -w0);
+    ctx.lineTo(Rd*0.86, -w1);
+    ctx.quadraticCurveTo(Rd*0.90, 0, Rd*0.86, w1);
+    ctx.lineTo(Rd*0.16, w0);
+    ctx.quadraticCurveTo(Rd*0.13, 0, Rd*0.16, -w0);
+    ctx.closePath();
+  }
+
+  /* the front half of the rim is drawn OVER the balls so they really sit
+     inside a bowl and not on a flat disc */
+  function drawRimFront(){
+    var cx = GEO.cx, cy = GEO.cy, Rd = GEO.Rd, rw = GEO.rimW;
+    var a0 = 1.5707963 - GEO.th0;        /* left lip  */
+    var a1 = 1.5707963 + GEO.th0;        /* right lip */
+    var segs = [[0.0, a0], [a1, Math.PI]];
+
+    var rgrad = ctx.createLinearGradient(cx - Rd, cy + Rd*0.15, cx + Rd, cy + Rd*1.15);
+    rgrad.addColorStop(0, palette.metal1);
+    rgrad.addColorStop(0.30, palette.rimHi);
+    rgrad.addColorStop(0.62, palette.metal1);
+    rgrad.addColorStop(1, palette.metal2);
+
+    for(var s=0;s<segs.length;s++){
+      var s0 = segs[s][0], s1 = segs[s][1];
+      if(s1 <= s0) continue;
+      ctx.beginPath();
+      ctx.arc(cx, cy, Rd + rw*0.92, s0, s1);
+      ctx.arc(cx, cy, Rd - rw*0.34, s1, s0, true);
+      ctx.closePath();
+      ctx.fillStyle = rgrad;
+      ctx.fill();
+      /* top highlight of the rim */
+      ctx.beginPath();
+      ctx.arc(cx, cy, Rd + rw*0.42, s0, s1);
+      ctx.strokeStyle = hexA(palette.rimHi, palette.dark ? '0.55' : '0.85');
+      ctx.lineWidth = Math.max(1.2, rw*0.22);
+      ctx.stroke();
+      /* inner edge shadow line */
+      ctx.beginPath();
+      ctx.arc(cx, cy, Rd - rw*0.10, s0, s1);
+      ctx.strokeStyle = 'rgba(0,0,0,.35)';
+      ctx.lineWidth = Math.max(1, rw*0.12);
+      ctx.stroke();
+    }
+
+    /* the two lip blocks framing the mouth */
+    var lipW = Math.max(6, Geo_rw_scale());
+    drawLipBlock(GEO.lipA.x, GEO.lipA.y, -1, lipW);
+    drawLipBlock(GEO.lipB.x, GEO.lipB.y, 1, lipW);
+  }
+  function Geo_rw_scale(){ return GEO.Rd * 0.11; }
+
+  function drawLipBlock(x, y, dir, w){
+    var R = GEO.Rd;
+    ctx.save();
+    ctx.translate(x, y);
+    var hgt = Math.max(10, R*0.13);
+    var gr = ctx.createLinearGradient(0, -hgt*0.5, 0, hgt*0.5);
+    gr.addColorStop(0, palette.rimHi);
+    gr.addColorStop(0.5, palette.metal1);
+    gr.addColorStop(1, palette.metal2);
+    ctx.fillStyle = gr;
+    roundRect(dir < 0 ? -w*1.15 : -w*0.15, -hgt*0.42, w*1.30, hgt*0.86, w*0.3);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.32)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ---------- gate ---------- */
+  function drawGate(){
+    var cx = GEO.cx;
+    var lipY = GEO.lipY;
+    var halfW = GEO.mouthHW;
+    var open = gateVis;
+    var plateH = Math.max(9, GEO.Rd*0.085);
+    var slide = halfW * 1.04 * open;
+
+    ctx.save();
+    /* the dark slot behind the shutters */
+    ctx.beginPath();
+    ctx.rect(cx - halfW, lipY - plateH*0.62, halfW*2, plateH*1.35);
+    ctx.fillStyle = 'rgba(0,0,0,.55)';
+    ctx.fill();
+
+    /* two steel shutters that slide into the casing */
+    for(var s=-1;s<=1;s+=2){
+      var x1 = (s < 0) ? (cx - halfW - slide) : (cx - slide);
+      var w = halfW;
+      var gg = ctx.createLinearGradient(0, lipY - plateH*0.5, 0, lipY + plateH*0.5);
+      gg.addColorStop(0, palette.gate);
+      gg.addColorStop(0.55, palette.metal1);
+      gg.addColorStop(1, palette.metal2);
+      ctx.fillStyle = gg;
+      roundRect(x1, lipY - plateH*0.5, w, plateH, plateH*0.22);
+      ctx.fill();
+      ctx.strokeStyle = hexA(palette.gate2, '0.65');
+      ctx.lineWidth = Math.max(1, plateH*0.09);
+      ctx.stroke();
+      /* warning stripes */
+      ctx.save();
+      ctx.beginPath(); roundRect(x1, lipY - plateH*0.5, w, plateH, plateH*0.22); ctx.clip();
+      ctx.strokeStyle = hexA(palette.gate2, '0.35');
+      ctx.lineWidth = Math.max(1.5, plateH*0.14);
+      for(var q=-1;q<4;q++){
+        ctx.beginPath();
+        ctx.moveTo(x1 + q*plateH*0.55, lipY + plateH*0.6);
+        ctx.lineTo(x1 + q*plateH*0.55 + plateH*0.8, lipY - plateH*0.6);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    /* the latch in the middle, gone once open */
+    if(open < 0.5){
+      ctx.globalAlpha = 1 - open*2;
+      ctx.beginPath();
+      ctx.arc(cx, lipY, Math.max(2.4, plateH*0.22), 0, 6.2832);
+      ctx.fillStyle = palette.gate2;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+  }
+
+  /* ---------- funnel & chute ---------- */
+  /* the funnel (mouth -> neck) + the clear tube (neck -> tray) */
+  function funnelPath(){
+    var cx = GEO.cx, a = GEO.lipA, b = GEO.lipB, nh = GEO.neckHW;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(cx - nh, GEO.neckY);
+    ctx.lineTo(cx - nh, GEO.exitY);
+    ctx.lineTo(cx + nh, GEO.exitY);
+    ctx.lineTo(cx + nh, GEO.neckY);
+    ctx.lineTo(b.x, b.y);
+    ctx.closePath();
+  }
+
+  function drawChuteBack(){
+    var cx = GEO.cx, Rd = GEO.Rd;
+
+    /* the throat: a dark hole behind the gate, so the balls read as falling in */
+    funnelPath();
+    var tg = ctx.createLinearGradient(cx, GEO.lipY, cx, GEO.exitY);
+    tg.addColorStop(0, 'rgba(0,0,0,.82)');
+    tg.addColorStop(1, 'rgba(0,0,0,.48)');
+    ctx.fillStyle = tg;
+    ctx.fill();
+
+    /* gate glow while it is open */
+    if(gateVis > 0.05){
+      var mg = ctx.createRadialGradient(cx, GEO.lipY, 2, cx, GEO.lipY, Rd*0.46);
+      mg.addColorStop(0, hexA(palette.accent2, (0.26*gateVis).toFixed(3)));
+      mg.addColorStop(1, hexA(palette.accent2, '0'));
+      ctx.beginPath();
+      ctx.arc(cx, GEO.lipY, Rd*0.46, 0, 6.2832);
+      ctx.fillStyle = mg; ctx.fill();
+    }
+  }
+
+  /* the funnel and the clear tube are bolted to the outside of the drum, so
+     they are painted over the front rim and over the balls inside them */
+  function drawChuteFront(){
+    var cx = GEO.cx, nh = GEO.neckHW, Rd = GEO.Rd;
+
+    /* ---- the funnel: brushed steel, lit from the left ---- */
+    var lg = ctx.createLinearGradient(cx - nh*3, 0, cx + nh*3, 0);
+    lg.addColorStop(0, palette.metal2);
+    lg.addColorStop(0.26, palette.metal1);
+    lg.addColorStop(0.5, palette.rimHi);
+    lg.addColorStop(0.74, palette.metal1);
+    lg.addColorStop(1, palette.metal2);
+    ctx.save();
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.strokeStyle = lg;
+    ctx.lineWidth = Math.max(5, Rd*0.058);
+    ctx.beginPath();
+    ctx.moveTo(GEO.lipA.x, GEO.lipA.y); ctx.lineTo(cx - nh, GEO.neckY);
+    ctx.moveTo(GEO.lipB.x, GEO.lipB.y); ctx.lineTo(cx + nh, GEO.neckY);
+    ctx.stroke();
+    ctx.restore();
+
+    /* ---- the clear tube ---- */
+    ctx.save();
+    roundRect(cx - nh, GEO.neckY, nh*2, GEO.exitY - GEO.neckY, nh*0.32);
+    ctx.save();
+    ctx.clip();
+    var gx = ctx.createLinearGradient(cx - nh, 0, cx + nh, 0);
+    gx.addColorStop(0, palette.glassB);
+    gx.addColorStop(0.16, palette.glassA);
+    gx.addColorStop(0.52, 'rgba(255,255,255,.02)');
+    gx.addColorStop(0.86, palette.glassA);
+    gx.addColorStop(1, palette.glassB);
+    ctx.fillStyle = gx;
+    ctx.fillRect(cx - nh, GEO.neckY, nh*2, GEO.exitY - GEO.neckY);
+    /* the reflection streak that makes it read as glass */
+    ctx.strokeStyle = palette.dark ? 'rgba(255,255,255,.24)' : 'rgba(255,255,255,.75)';
+    ctx.lineWidth = Math.max(1.4, nh*0.15);
+    ctx.beginPath();
+    ctx.moveTo(cx - nh*0.52, GEO.exitY);
+    ctx.lineTo(cx + nh*0.10, GEO.neckY);
+    ctx.stroke();
+    ctx.restore();
+
+    /* metal rails down both sides of the tube */
+    ctx.strokeStyle = lg;
+    ctx.lineWidth = Math.max(3, Rd*0.030);
+    ctx.beginPath();
+    ctx.moveTo(cx - nh, GEO.neckY); ctx.lineTo(cx - nh, GEO.exitY);
+    ctx.moveTo(cx + nh, GEO.neckY); ctx.lineTo(cx + nh, GEO.exitY);
+    ctx.stroke();
+
+    /* crisp outline */
+    roundRect(cx - nh, GEO.neckY, nh*2, GEO.exitY - GEO.neckY, nh*0.32);
+    ctx.strokeStyle = hexA(palette.rimHi, palette.dark ? '0.55' : '0.9');
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.restore();
+
+    /* the collar where the funnel meets the tube */
+    ctx.save();
+    roundRect(cx - nh - Rd*0.026, GEO.neckY - Rd*0.026, (nh + Rd*0.026)*2, Rd*0.052, Rd*0.020);
+    ctx.fillStyle = lg;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.30)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ---------- exit tray ---------- */
+  function drawTray(){
+    var t = GEO.tray, r = Math.max(8, t.h*0.28);
+
+    /* body */
+    var g = ctx.createLinearGradient(0, t.y, 0, t.y + t.h);
+    g.addColorStop(0, palette.tray1);
+    g.addColorStop(1, palette.tray2);
+    roundRect(t.x, t.y, t.w, t.h, r);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = hexA(palette.rimHi, palette.dark ? '0.30' : '0.75');
+    ctx.lineWidth = 1.6; ctx.stroke();
+
+    /* inner slot where the balls land */
+    var pad = Math.max(4, t.h*0.12);
+    roundRect(t.x + pad, t.y + pad, t.w - pad*2, t.h - pad*2, r*0.7);
+    ctx.fillStyle = palette.dark ? 'rgba(0,0,0,.55)' : 'rgba(90,60,20,.14)';
+    ctx.fill();
+
+    /* header: the gate state on the left, how many are out on the right */
+    ctx.save();
+    var fs = Math.max(6.5, Math.min(9.5, t.h*0.155));
+    ctx.font = '900 ' + fs.toFixed(1) + 'px ui-sans-serif,system-ui,Pretendard,sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = gateOpen ? hexA(palette.accent2, '0.95') : hexA(palette.muted, '0.95');
+    ctx.fillText((gateOpen ? '🔓 ' : '🔒 ') + TX.gateLbl, t.x + pad*1.7, t.y + t.h*0.155);
+    ctx.textAlign = 'right';
+    ctx.font = '900 ' + (fs*1.15).toFixed(1) + 'px ui-sans-serif,system-ui,Pretendard,sans-serif';
+    ctx.fillStyle = exitOrder.length ? palette.text : hexA(palette.muted, '0.7');
+    ctx.fillText(String(exitOrder.length), t.x + t.w - pad*1.7, t.y + t.h*0.155);
+    ctx.restore();
+
+    /* the balls that already dropped, in exit order */
+    var list = trayBalls;
+    if(!list.length){
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = hexA(palette.muted, '0.35');
+      ctx.lineWidth = 1;
+      roundRect(t.x + pad*1.2, t.y + t.h*0.40, t.w - pad*2.4, t.h*0.46, t.h*0.20);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+    var room = (t.w - pad*2.4) / Math.max(1, list.length);
+    var br = Math.min((t.h - pad*2) * 0.34, room * 0.40);
+    br = Math.max(3.2, Math.min(br, GEO.ballR * 0.95));
+    /* the newest ball arrives bigger and settles down */
+    br = Math.min(br, room * 0.34);
+    var gap = br * 2.34;
+    var totalW = gap * list.length;
+    var startX = GEO.cx - totalW/2 + gap/2;
+    var cyy = t.y + pad + (t.h - pad*2) * 0.66;
+    for(var i=0;i<list.length;i++){
+      var tb = list[i];
+      tb.t = Math.min(1, tb.t + 0.14);
+      var pop = 1 + (1 - tb.t) * 0.32;
+      var bx = startX + i*gap;
+      var rr = br * pop;
+      ctx.beginPath(); ctx.arc(bx, cyy, rr, 0, 6.2832);
+      var bg2 = ctx.createRadialGradient(bx - rr*0.3, cyy - rr*0.35, rr*0.08, bx, cyy, rr*1.05);
+      bg2.addColorStop(0, 'hsl(' + tb.hue + ',96%,82%)');
+      bg2.addColorStop(0.55, 'hsl(' + tb.hue + ',84%,55%)');
+      bg2.addColorStop(1, 'hsl(' + tb.hue + ',72%,28%)');
+      ctx.fillStyle = bg2; ctx.fill();
+      ctx.lineWidth = Math.max(0.7, rr*0.12);
+      ctx.strokeStyle = 'rgba(255,255,255,.55)';
+      ctx.stroke();
+      if(rr > 5.4){
+        ctx.beginPath(); ctx.arc(bx, cyy, rr*0.66, 0, 6.2832);
+        ctx.fillStyle = 'rgba(255,255,255,.96)'; ctx.fill();
+        var fs = rr*1.16 / (tb.num > 99 ? 1.45 : (tb.num > 9 ? 1.16 : 1));
+        ctx.font = '900 ' + fs.toFixed(1) + 'px ui-sans-serif,system-ui,Pretendard,sans-serif';
+        ctx.fillStyle = '#171029';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(String(tb.num), bx, cyy + fs*0.05);
+      }
+      /* the newest one glows */
+      if(i === list.length - 1){
+        ctx.beginPath(); ctx.arc(bx, cyy, rr*1.5, 0, 6.2832);
+        ctx.strokeStyle = hexA(palette.gold, '0.7');
+        ctx.lineWidth = Math.max(1, rr*0.16);
+        ctx.stroke();
+      }
+    }
+  }
+
+  /* ---------- balls ---------- */
+  function ballGrad(b){
+    if(b.grad) return b.grad;
+    var g = ctx.createRadialGradient(-b.r*0.32, -b.r*0.38, b.r*0.04, 0, 0, b.r*1.04);
+    g.addColorStop(0, b.colHi);
+    g.addColorStop(0.52, b.col);
+    g.addColorStop(1, b.colLo);
+    b.grad = g;
+    return g;
+  }
+
+  function drawBallShadow(b){
+    var z = b.z || 0;
+    var k = Math.max(0.35, 1 - z / (GEO.Rd*2.6));
+    var r = b.r * k;
+    ctx.beginPath();
+    ctx.ellipse(b.x + b.r*0.22, b.y + b.r*0.30, r*1.06, r*0.86, 0, 0, 6.2832);
+    ctx.fillStyle = 'rgba(0,0,0,' + (0.30*k).toFixed(3) + ')';
+    ctx.fill();
+  }
+
+  function drawBall(b, air){
+    var z = b.z || 0;
+    var r = b.r * (1 + z/(GEO.Rd*3.4));
+    var y = b.y - z;
+
+    /* speed smear */
+    var sp = Math.sqrt(b.vx*b.vx + b.vy*b.vy);
+    if(sp > GEO.Rd*1.6){
+      var sx = b.vx/sp, sy = b.vy/sp;
+      var len = Math.min(r*2.4, sp*0.012);
+      ctx.beginPath();
+      ctx.moveTo(b.x - sx*len, y - sy*len);
+      ctx.lineTo(b.x, y);
+      ctx.strokeStyle = 'hsla(' + b.hue + ',92%,72%,.35)';
+      ctx.lineWidth = r*1.5;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+
+    ctx.save();
+    ctx.translate(b.x, y);
+    if(b.sq > 0.002){
+      ctx.rotate(b.sqA);
+      ctx.scale(1 + b.sq*0.22, 1 - b.sq*0.26);
+    }
+    /* rubber shell */
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.2832);
+    ctx.fillStyle = ballGrad(b);
+    ctx.fill();
+    ctx.lineWidth = Math.max(0.8, r*0.09);
+    ctx.strokeStyle = 'rgba(255,255,255,.42)';
+    ctx.stroke();
+    /* specular dot */
+    ctx.beginPath(); ctx.arc(-r*0.34, -r*0.40, r*0.20, 0, 6.2832);
+    ctx.fillStyle = 'rgba(255,255,255,.75)';
+    ctx.fill();
+
+    /* the number badge */
+    var txt = String(b.num);
+    var digits = txt.length;
+    if(r >= 5.6){
+      var badgeR = r * (digits > 2 ? 0.74 : 0.68);
+      ctx.beginPath(); ctx.arc(0, 0, badgeR, 0, 6.2832);
+      ctx.fillStyle = 'rgba(255,255,255,.97)';
+      ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, badgeR, 0, 6.2832);
+      ctx.strokeStyle = 'rgba(0,0,0,.18)';
+      ctx.lineWidth = Math.max(0.6, r*0.055);
+      ctx.stroke();
+      var fs = badgeR*1.62 / (digits > 2 ? 1.85 : (digits > 1 ? 1.30 : 1));
+      ctx.font = '900 ' + fs.toFixed(1) + 'px ui-sans-serif,system-ui,Pretendard,sans-serif';
+      var tw = ctx.measureText(txt).width;
+      var room = badgeR*1.72;
+      if(tw > room){ fs = fs*room/tw; ctx.font = '900 ' + fs.toFixed(1) + 'px ui-sans-serif,system-ui,Pretendard,sans-serif'; }
+      ctx.fillStyle = '#151029';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(txt, 0, fs*0.04);
+    } else {
+      ctx.fillStyle = 'rgba(255,255,255,.95)';
+      ctx.font = '900 ' + Math.max(4, r*1.5).toFixed(1) + 'px ui-sans-serif,system-ui,Pretendard,sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(txt, 0, 0);
+    }
+    ctx.restore();
+
+    /* optional name label */
+    if(showLabels && balls.length <= 16 && !air){
+      var label = b.name;
+      var fs2 = W < 620 ? 8.5 : 10;
+      ctx.font = '800 ' + fs2 + 'px Pretendard, system-ui, sans-serif';
+      var tw2 = ctx.measureText(label).width;
+      var lx = b.x + r + 3, ly = b.y + 3.2;
+      if(lx + tw2 > W - 4) lx = b.x - r - 3 - tw2;
+      ctx.globalAlpha = .92;
+      ctx.fillStyle = palette.labelBg;
+      roundRect(lx - 3, b.y - 7, tw2 + 6, 12, 4);
+      ctx.fill();
+      ctx.fillStyle = palette.label;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      ctx.fillText(label, lx, ly);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  /* ---------- fx ---------- */
+  function updateFx(){
+    var i;
+    for(i=sparks.length-1;i>=0;i--){
+      var s = sparks[i];
+      s.t -= 0.075;
+      if(s.t <= 0){ sparks.splice(i,1); continue; }
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r*(1.35 - s.t*0.45), 0, 6.2832);
+      ctx.strokeStyle = 'hsla(' + s.hue + ',96%,80%,' + (s.t*0.55).toFixed(3) + ')';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    }
+    for(i=rings.length-1;i>=0;i--){
+      var rg = rings[i];
+      rg.t -= 0.06;
+      if(rg.t <= 0){ rings.splice(i,1); continue; }
+      ctx.beginPath();
+      ctx.arc(rg.x, rg.y, rg.r*(2.2 - rg.t*1.1), 0, 6.2832);
+      ctx.strokeStyle = 'rgba(255,255,255,' + (rg.t*0.35).toFixed(3) + ')';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
+    for(i=pops.length-1;i>=0;i--){
+      var p = pops[i];
+      p.t -= 0.02; p.y -= 0.7;
+      if(p.t <= 0){ pops.splice(i,1); continue; }
+      var a = Math.min(1, p.t*1.6);
+      ctx.globalAlpha = a;
+      ctx.fillStyle = 'hsl(' + p.hue + ',90%,62%)';
+      ctx.font = '900 ' + Math.max(9, GEO.Rd*0.055).toFixed(1) + 'px ui-sans-serif,system-ui,Pretendard,sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('#' + p.num, p.x, p.y);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function drawConfetti(){
+    for(var i=0;i<confetti.length;i++){
+      var c = confetti[i];
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.rotate(c.rot);
+      ctx.globalAlpha = Math.min(1, Math.max(0, c.t));
+      ctx.fillStyle = c.col;
+      ctx.fillRect(-c.w/2, -c.h/2, c.w, c.h);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------- HUD (screen space) ---------- */
+  function drawHud(){
+    var cx = GEO.cx;
+
+    /* countdown while the drum spins up */
+    if(phase === 'mix'){
+      var s = Math.max(1, Math.ceil(mixT));
+      var pulse = 1 + 0.10 * Math.sin(tNow*0.018);
+      ctx.save();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      var dy = GEO.cy - GEO.Rd*0.42;
+      ctx.globalAlpha = 0.16;
+      ctx.fillStyle = palette.accent2;
+      ctx.font = '900 ' + Math.round(Math.min(130, GEO.Rd*0.95)*pulse).toFixed(0) + 'px ui-sans-serif,system-ui,Pretendard,sans-serif';
+      ctx.fillText(String(s), cx, dy);
+      ctx.globalAlpha = 0.90;
+      ctx.fillStyle = palette.text;
+      ctx.font = '900 ' + Math.round(Math.min(62, GEO.Rd*0.34)).toFixed(0) + 'px ui-sans-serif,system-ui,Pretendard,sans-serif';
+      ctx.fillText(String(s), cx, dy);
+
+      ctx.restore();
+    }
+
+    if(flash > 0.02){
+      ctx.save();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.globalAlpha = Math.min(1, flash*1.5);
+      ctx.font = '900 ' + Math.round(Math.max(12, Math.min(30, GEO.Rd*0.16))).toFixed(0) + 'px ui-sans-serif,system-ui,Pretendard,sans-serif';
+      ctx.fillStyle = palette.accent2;
+      ctx.fillText(flashTxt, cx, GEO.lipY - GEO.Rd*0.30);
+      ctx.restore();
+      flash -= 0.014;
+    }
+
+    if(phase === 'done'){
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.font = '900 ' + (W < 620 ? 13 : 16) + 'px Pretendard, system-ui, sans-serif';
+      ctx.fillStyle = palette.text;
+      ctx.globalAlpha = 0.85;
+      ctx.fillText(TX.finish, W/2, H - Math.max(6, H*0.02));
+      ctx.restore();
+    }
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  }
+
+  /* ---------- frame ---------- */
+  function draw(){
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    drawBackground();
+
+    ctx.save();
+    applyCam();
+
+    drawTray();
+    drawChuteBack();
+    drawBowl();
+    drawPaddles();
+    drawGate();
+
+    /* shadows first, then the grounded balls */
+    var i, b;
+    for(i=0;i<balls.length;i++){
+      b = balls[i];
+      if(b.alive && (b.z <= b.r*0.55 || b.y >= GEO.lipY)) drawBallShadow(b);
+    }
+    for(i=0;i<balls.length;i++){
+      b = balls[i];
+      if(b.alive && (b.z <= b.r*0.55 || b.y >= GEO.lipY)) drawBall(b, false);
+    }
+
+    drawRimFront();
+
+    /* anything in the air is above the rim — except once it is in the mouth
+       or in the tube, which sit behind the front of the drum */
+    for(i=0;i<balls.length;i++){
+      b = balls[i];
+      if(b.alive && b.z > b.r*0.55 && b.y < GEO.lipY) drawBallShadow(b);
+    }
+    for(i=0;i<balls.length;i++){
+      b = balls[i];
+      if(b.alive && b.z > b.r*0.55 && b.y < GEO.lipY) drawBall(b, true);
+    }
+
+    drawChuteFront();
+    updateFx();
+
+    /* winner halo */
+    if(phase === 'done' && rule === 'last'){
+      for(i=0;i<balls.length;i++){
+        b = balls[i];
+        if(!b.alive) continue;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y - b.z, b.r + 7 + Math.sin(tNow*0.006)*4, 0, 6.2832);
+        ctx.strokeStyle = 'rgba(251,191,36,.9)';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+      }
+    }
+
+    drawConfetti();
+    ctx.restore();
+
+    drawHud();
+  }
+
+  /* ---------- loop ---------- */
+  function loop(ts){
+    var dt = (ts - lastT) / 1000;
+    if(!isFinite(dt) || dt < 0) dt = 0;
+    if(dt > 0.05) dt = 0.05;
+    lastT = ts; tNow = ts;
+    if(phase !== 'done') gateVis += ((gateOpen ? 1 : 0) - gateVis) * Math.min(1, dt*6.5);
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  /* ---------- boot ---------- */
   resize();
-  buildStars();
-  rosterEl.value = ['1번','2번','3번','4번','5번','6번','7번','8번','9번','10번','11번','12번'].join(', ');
+  rosterEl.value = EN
+    ? ['Alex','Sam','Jordan','Taylor','Casey','Riley','Morgan','Jamie','Quinn','Avery','Noah','Mia'].join(', ')
+    : ['1번','2번','3번','4번','5번','6번','7번','8번','9번','10번','11번','12번'].join(', ');
   sync(true);
-  renderResults([]);
-  lastT = performance.now();
+  renderLive();
+  lastT = (window.performance && performance.now) ? performance.now() : Date.now();
   requestAnimationFrame(loop);
+
+  setTimeout(function(){ palette = pal(); resetGrads(); }, 0);
+  window.addEventListener('skinchanged', function(){ palette = pal(); resetGrads(); });
+
+  /* debug / automated-check hook */
+  window.__mixerState = function(){
+    return {
+      phase: phase, alive: aliveCount(), exits: exitOrder.length,
+      order: exitOrder.slice(), gate: gateOpen, omega: +OMEGA.toFixed(3),
+      geo: { cx:GEO.cx, cy:GEO.cy, Rd:+GEO.Rd.toFixed(2), bottomY:GEO.bottomY, lipY:GEO.lipY,
+             mouthHW:+GEO.mouthHW.toFixed(2), neckHW:+GEO.neckHW.toFixed(2),
+             neckY:GEO.neckY, exitY:GEO.exitY, br:+GEO.ballR.toFixed(2), W:W, H:H,
+             trayY:GEO.tray.y, shrink:+shrink.toFixed(2) },
+      dbg: { hits:DBG.hits, hops:DBG.hops, mouth:DBG.mouth, blade:DBG.blade, exits:DBG.exits,
+             maxImp:+DBG.maxImp.toFixed(1), peakV:+Math.sqrt(DBG.peakV).toFixed(1),
+             peakVR:+(GEO.Rd ? Math.sqrt(DBG.peakV)/GEO.Rd : 0).toFixed(2) },
+      balls: balls.map(function(b){ return { n:b.num, x:+b.x.toFixed(1), y:+b.y.toFixed(1), r:+b.r.toFixed(1),
+                                             z:+(b.z||0).toFixed(1), alive:b.alive }; })
+    };
+  };
+  window.__mixerStart = start;
+  if(cam2 !== cam) cam2 = cam;
 })();
 </script>
 
