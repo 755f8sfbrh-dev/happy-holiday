@@ -8,8 +8,23 @@
   </url>
   <!-- GAMES:START -->
   <url>
+    <loc>https://happy-holiday.davidmin76-cloud.workers.dev/games/01-blackhole</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://happy-holiday.davidmin76-cloud.workers.dev/games/04-air-lottery</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://happy-holiday.davidmin76-cloud.workers.dev/games/06-glass-bridge</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://happy-holiday.davidmin76-cloud.workers.dev/games/07-meteor-dodge</loc>
+    <lastmod>2026-12-16</lastmod>
     <priority>0.8</priority>
   </url>
   <!-- GAMES:END -->
@@ -70,6 +85,16 @@
   </url>
   <url>
     <loc>https://happy-holiday.davidmin76-cloud.workers.dev/tools/text-counter</loc>
+    <lastmod>2026-12-15</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://happy-holiday.davidmin76-cloud.workers.dev/tools/pdf-to-image</loc>
+    <lastmod>2026-12-15</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://happy-holiday.davidmin76-cloud.workers.dev/tools/ai-to-image</loc>
     <lastmod>2026-12-15</lastmod>
     <priority>0.8</priority>
   </url>

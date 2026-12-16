@@ -1,0 +1,3778 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>PDF → PNG·JPG 변환기 · 페이지 골라 이미지로</title>
+<meta name="description" content="PDF를 서버 업로드 없이 브라우저에서 PNG·JPG 이미지로 변환합니다. 페이지 선택, 1x/2x/3x 해상도, JPG 화질, ZIP 일괄 다운로드까지 무료." />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="PDF → PNG·JPG 변환기 · 페이지 골라 이미지로" />
+<meta property="og:description" content="PDF를 서버 업로드 없이 브라우저에서 PNG·JPG 이미지로 변환합니다. 페이지 선택, 1x/2x/3x 해상도, JPG 화질, ZIP 일괄 다운로드까지 무료." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📄</text></svg>" />
+<script>try{var s=localStorage.getItem('pt-theme');if(!s){s=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}document.documentElement.setAttribute('data-theme',s);}catch(e){}</script>
+<style>
+  :root{
+    --bg:#0d0f18;--surface:#151827;--surface2:#1d2133;--ink:#eef1f8;--muted:#98a0b8;
+    --line:#282e44;--accent:#7c9cff;--accent2:#22d3ee;--gold:#fbbf24;--ok:#34d399;--bad:#fb7185;
+    --shadow:0 16px 36px rgba(0,0,0,.42);
+  }
+  html[data-theme="light"]{
+    --bg:#f5f6fb;--surface:#ffffff;--surface2:#f1f3fa;--ink:#171b2b;--muted:#6a7391;
+    --line:#e3e7f2;--accent:#3b5bdb;--accent2:#0e7490;--gold:#b45309;--ok:#047857;--bad:#be123c;
+    --shadow:0 12px 28px rgba(40,50,90,.10);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);min-height:100dvh;
+    font-family:'Pretendard',-apple-system,BlinkMacSystemFont,system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+    line-height:1.5;-webkit-text-size-adjust:100%}
+  a{color:inherit}
+  .topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;padding:10px 14px;
+    background:color-mix(in srgb,var(--bg) 84%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .back{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-size:13px;font-weight:700;color:var(--muted);
+    padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);white-space:nowrap}
+  .back:hover{color:var(--ink);border-color:var(--accent)}
+  .brand{font-size:14.5px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .top-actions{margin-left:auto;display:flex;gap:6px}
+  .icon-btn{width:36px;height:36px;border-radius:11px;border:1px solid var(--line);background:var(--surface);
+    color:var(--ink);font-size:15px;cursor:pointer;display:grid;place-items:center}
+  .icon-btn:hover{border-color:var(--accent)}
+  .wrap{max-width:1000px;margin:0 auto;padding:16px 14px calc(60px + env(safe-area-inset-bottom))}
+  .lead{font-size:13px;color:var(--muted);margin:2px 0 16px;line-height:1.65}
+  .lead b{color:var(--ink)}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
+  .card h2{margin:0 0 4px;font-size:16px;letter-spacing:-.01em;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .card .sub{font-size:12px;color:var(--muted);margin:0 0 14px}
+  .card.hide,.info.hide,.hide{display:none!important}
+  .drop{border:2px dashed var(--line);border-radius:16px;padding:30px 16px;text-align:center;cursor:pointer;
+    background:var(--surface2);transition:.15s}
+  .drop:hover,.drop.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface2))}
+  .drop .ic{font-size:34px;line-height:1;margin-bottom:10px}
+  .drop .t{font-size:14.5px;font-weight:900;margin-bottom:5px}
+  .drop .s{font-size:11.5px;color:var(--muted);line-height:1.6}
+  .btn{border:0;border-radius:13px;padding:12px 16px;font-size:14px;font-weight:900;font-family:inherit;cursor:pointer;
+    background:var(--surface2);color:var(--ink);border:1px solid var(--line)}
+  .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#08122c;border-color:transparent;
+    box-shadow:0 10px 22px color-mix(in srgb,var(--accent) 30%,transparent)}
+  html[data-theme="light"] .btn.primary{color:#fff}
+  .btn:disabled{opacity:.5;cursor:default}
+  .btn.sm{padding:7px 11px;font-size:11.5px;border-radius:9px}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field label{font-size:11.5px;font-weight:800;color:var(--muted)}
+  select{width:100%;border:1px solid var(--line);background:var(--surface2);color:var(--ink);
+    border-radius:11px;padding:11px 12px;font-size:13.5px;font-weight:800;font-family:inherit;outline:none;appearance:none}
+  select:focus{border-color:var(--accent)}
+  .row3{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+  @media (max-width:640px){.row3,.row2{grid-template-columns:1fr 1fr}.row3 .full{grid-column:1/-1}}
+  .hint{font-size:11px;color:var(--muted);margin-top:2px}
+  .notice{display:flex;gap:13px;background:color-mix(in srgb,var(--gold) 10%,var(--surface));
+    border:1px solid color-mix(in srgb,var(--gold) 45%,var(--line));border-radius:16px;padding:16px;
+    opacity:0;transform:translateY(6px);transition:.25s;margin-bottom:14px}
+  .notice.show{opacity:1;transform:none}
+  .notice-ic{font-size:26px;line-height:1}
+  .notice-body > b{display:block;font-size:14px;margin-bottom:6px}
+  .notice-body p b{color:var(--ink)}
+  .notice-body p{margin:0 0 8px;font-size:12.5px;line-height:1.75;color:var(--ink)}
+  .notice-body p.dim,.dim{color:var(--muted);font-size:11.5px}
+  .info{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--surface2);border:1px solid var(--line);
+    border-radius:13px;padding:11px 13px;font-size:12.5px;margin-bottom:12px}
+  .info .nm{font-weight:900;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .info .mt{margin-left:auto;color:var(--muted);font-size:11.5px;font-weight:700}
+  .warn{font-size:11.5px;color:var(--gold);margin:-4px 0 10px}
+  .pghead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 10px}
+  .pghead .cnt{font-size:11.5px;font-weight:900;color:var(--accent2);background:color-mix(in srgb,var(--accent2) 16%,transparent)!important;
+    padding:3px 10px;border-radius:999px}
+  .pghead .sp{flex:1}
+  .pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:9px}
+  .pg{position:relative;display:flex;flex-direction:column;gap:5px;background:var(--surface2);border:1px solid var(--line);
+    border-radius:12px;padding:7px;cursor:pointer;transition:.12s;overflow:hidden}
+  .pg:hover{border-color:var(--accent)}
+  .pg.off{opacity:.42}
+  .pg input{position:absolute;right:6px;top:6px;width:16px;height:16px;accent-color:var(--accent);cursor:pointer;z-index:2}
+  .pgno{position:absolute;left:6px;top:6px;background:color-mix(in srgb,var(--accent) 85%,transparent);color:#07102a;
+    font-size:9.5px;font-weight:900;padding:1px 6px;border-radius:999px;z-index:2}
+  .pgthumb{display:flex;align-items:center;justify-content:center;background:#fff;border-radius:7px;min-height:70px;overflow:hidden}
+  .pgthumb canvas{max-width:100%;height:auto;display:block}
+  .pgmeta{font-size:9.5px;color:var(--muted);font-weight:700;text-align:center}
+  .prog{height:7px;border-radius:99px;background:var(--surface2);overflow:hidden;margin:12px 0 6px;display:none}
+  .prog.on{display:block}
+  .prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .18s}
+  .progtx{font-size:11.5px;color:var(--muted);font-weight:700;text-align:center;min-height:16px}
+  .msg{font-size:12.5px;font-weight:800;padding:12px;border-radius:12px;margin-top:10px;line-height:1.7}
+  .msg.err{background:color-mix(in srgb,var(--bad) 18%,var(--surface));border:1px solid color-mix(in srgb,var(--bad) 50%,var(--line))}
+  .msg.ok{background:color-mix(in srgb,var(--ok) 16%,var(--surface));border:1px solid color-mix(in srgb,var(--ok) 45%,var(--line))}
+  .outs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:14px}
+  .out{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:9px;display:flex;flex-direction:column;gap:6px}
+  .out-top{background:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;height:110px}
+  .out-top img{max-width:100%;max-height:100%;object-fit:contain}
+  .out-name{font-size:10.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .out-meta{font-size:9.5px;color:var(--muted);font-weight:700}
+  .out-dl{display:block;text-align:center;text-decoration:none;margin-top:auto}
+  .dlrow{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+  .dlrow .btn{flex:1;min-width:170px}
+  .note{font-size:11.5px;line-height:1.78;color:var(--muted);margin:14px 0 0;padding:12px 13px;border-radius:12px;
+    background:var(--surface2);border:1px dashed var(--line)}
+  .note b{color:var(--ink)}
+  .foot{text-align:center;font-size:11px;color:var(--muted);margin-top:18px;line-height:1.8}
+  #toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,14px);background:#101426;color:#fff;
+    border:1px solid #333a56;padding:10px 16px;border-radius:999px;font-size:12.5px;font-weight:800;opacity:0;
+    pointer-events:none;transition:.22s;z-index:80}
+  html[data-theme="light"] #toast{background:#1f2438}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a class="back" href="../index.html">← 메인으로</a>
+  <div class="brand">📄 PDF → 이미지 변환기</div>
+  <div class="top-actions"><button class="icon-btn" id="themeBtn" title="테마 전환">🌗</button></div>
+</div>
+
+<div class="wrap">
+  <p class="lead">PDF를 <b>서버에 올리지 않고</b> 브라우저에서 바로 PNG·JPG 이미지로 바꿉니다. 페이지를 골라서, 원하는 해상도로, 한 장씩 또는 한 번에(ZIP) 내려받으세요.</p>
+
+  <section class="card">
+    <h2>1️⃣ PDF 파일 넣기</h2>
+    <p class="sub">파일은 내 기기 안에서만 열립니다. 인터넷으로 전송되지 않습니다.</p>
+    <div class="drop" id="drop">
+      <div class="ic">📄</div>
+      <div class="t">PDF 끌어다 놓기 / 눌러서 선택</div>
+      <div class="s">PDF 1개 · 모든 페이지 변환 가능 · 오프라인 동작</div>
+    </div>
+    <input type="file" id="fileInput" accept="application/pdf,.pdf" style="display:none" />
+    <div class="info hide" id="infoCard">
+      <span class="nm" id="infoName"></span>
+      <span class="mt" id="infoMeta"></span>
+    </div>
+    <div class="warn" id="infoWarn"></div>
+  </section>
+
+  <section class="card hide" id="optCard">
+    <h2>2️⃣ 페이지·화질 고르기</h2>
+    <p class="sub">변환할 페이지만 체크하세요. 체크한 페이지만 이미지로 만들어집니다.</p>
+    <div class="pghead">
+      <span class="cnt" id="pageCount">0페이지</span>
+      <span class="cnt" id="selCount" style="color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,transparent)">0페이지</span>
+      <span class="sp"></span>
+      <button class="btn sm" id="selAll" type="button">전체 선택</button>
+      <button class="btn sm" id="selNone" type="button">선택 해제</button>
+    </div>
+    <div class="pages" id="pageGrid"></div>
+
+    <div class="row3" style="margin-top:16px">
+      <div class="field">
+        <label for="fmt">이미지 형식</label>
+        <select id="fmt">
+          <option value="png" selected>PNG (무손실)</option>
+          <option value="jpg">JPG (사진·용량 절약)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="scale">해상도</label>
+        <select id="scale">
+          <option value="1.3333333" selected>1x · 보통 (96dpi)</option>
+          <option value="2.6666667">2x · 선명 (192dpi)</option>
+          <option value="4">3x · 인쇄용 (288dpi)</option>
+        </select>
+      </div>
+      <div class="field" id="qualityRow" style="display:none">
+        <label for="quality">JPG 화질</label>
+        <select id="quality">
+          <option value="0.95">최고 (0.95)</option>
+          <option value="0.85" selected>높음 (0.85)</option>
+          <option value="0.7">보통 (0.7)</option>
+        </select>
+      </div>
+      <div class="field" id="bg">
+        <label for="bgSel">배경</label>
+        <select id="bgSel">
+          <option value="white" selected>흰색</option>
+          <option value="transparent">투명 (PNG)</option>
+        </select>
+      </div>
+    </div>
+    <div class="hint" id="scaleHint"></div>
+
+    <div style="margin-top:16px">
+      <button class="btn primary" id="runBtn" type="button" disabled>이미지로 변환하기</button>
+    </div>
+    <div class="prog" id="progress"><i id="progBar"></i></div>
+    <div class="progtx" id="progText"></div>
+    <div id="msg"></div>
+  </section>
+
+  <section class="card hide" id="resultCard">
+    <h2>3️⃣ 내려받기</h2>
+    <p class="sub" id="resultMeta"></p>
+    <div class="outs" id="resultGrid"></div>
+    <div class="dlrow">
+      <button class="btn" id="zipBtn" type="button">🗂 ZIP으로 한 번에 받기</button>
+      <button class="btn" id="resetBtn" type="button">↺ 다른 파일로 하기</button>
+    </div>
+  </section>
+
+  <p class="note">
+    <b>왜 안전한가요?</b> 파일은 어떤 서버로도 전송되지 않습니다. 브라우저 안의 JavaScript가 PDF를 직접 읽어 그림으로 그립니다.<br>
+    · 암호가 걸린 PDF는 열 수 없습니다.<br>
+    · 글꼴이 파일 안에 들어 있지 않은 아주 오래된 PDF는 글자 모양이 조금 다를 수 있습니다.<br>
+    · 아주 복잡한 투명 효과는 원본과 조금 다르게 보일 수 있습니다.<br>
+    · 팩스(CCITT)·JBIG2·JPEG2000 방식으로 압축된 스캔 이미지는 브라우저가 풀 수 없어 그 자리가 비어 나옵니다.
+  </p>
+  <p class="foot">외부 라이브러리 0개 · 오프라인 동작 · 서버 업로드 없음</p>
+</div>
+<div id="toast"></div>
+
+<script>
+/* ===== PDF 렌더 엔진 (외부 라이브러리 없음) ===== */
+/* ==========================================================================
+   PDF→이미지 렌더 엔진 (순수 JS · 외부 라이브러리 0개 · DOM 의존은 canvas 뿐)
+   Part 1 : 바이트 유틸 · 스트림 필터 · PDF 객체 파서 · 문서/페이지
+   ========================================================================== */
+var PDFR = (function () {
+  "use strict";
+
+  /* ---------------------------------------------------------------- bytes */
+  function latin1(u8) {
+    var out = "", CH = 0x8000, i;
+    for (i = 0; i < u8.length; i += CH) out += String.fromCharCode.apply(null, u8.subarray(i, i + CH));
+    return out;
+  }
+  function toBytes(s) {
+    var u8 = new Uint8Array(s.length), i;
+    for (i = 0; i < s.length; i++) u8[i] = s.charCodeAt(i) & 0xff;
+    return u8;
+  }
+  function concatBytes(list) {
+    var n = 0, i, off = 0;
+    for (i = 0; i < list.length; i++) n += list[i].length;
+    var out = new Uint8Array(n);
+    for (i = 0; i < list.length; i++) { out.set(list[i], off); off += list[i].length; }
+    return out;
+  }
+
+  /* -------------------------------------------------------------- filters */
+  async function inflateZlib(u8) {
+    if (typeof DecompressionStream === "undefined") throw new Error("no DecompressionStream");
+    var stream = new Blob([u8]).stream().pipeThrough(new DecompressionStream("deflate"));
+    var buf = await new Response(stream).arrayBuffer();
+    return new Uint8Array(buf);
+  }
+  async function inflateRaw(u8) {
+    var stream = new Blob([u8]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    var buf = await new Response(stream).arrayBuffer();
+    return new Uint8Array(buf);
+  }
+  // tolerant inflate: broken tail / missing zlib header 를 여러 방법으로 재시도
+  async function inflate(u8) {
+    var last = null;
+    try { return await inflateZlib(u8); } catch (e) { last = e; }
+    if (u8.length > 2) {
+      try { return await inflateRaw(u8.subarray(2)); } catch (e) { last = e; }
+    }
+    try { return await inflateRaw(u8); } catch (e) { last = e; }
+    throw last || new Error("inflate failed");
+  }
+
+  /* PDF PNG predictor (10~15) · TIFF predictor(2) 해제 */
+  function applyPredictor(data, predictor, colors, bpc, columns) {
+    if (!predictor || predictor < 2) return data;
+    var bpp = Math.max(1, Math.ceil((colors * bpc) / 8));
+    var rowLen = Math.ceil((colors * bpc * columns) / 8);
+    if (predictor === 2) {
+      if (bpc !== 8) return data;
+      var rows = Math.floor(data.length / rowLen);
+      var out2 = new Uint8Array(data);
+      for (var r = 0; r < rows; r++) {
+        var base = r * rowLen;
+        for (var i = bpp; i < rowLen; i++) out2[base + i] = (out2[base + i] + out2[base + i - bpp]) & 0xff;
+      }
+      return out2;
+    }
+    var out = [], prev = new Uint8Array(rowLen), p = 0;
+    while (p + rowLen + 1 <= data.length || (p < data.length && data.length - p === rowLen)) {
+      var ft = data[p++];
+      var row = new Uint8Array(rowLen);
+      var avail = Math.min(rowLen, data.length - p);
+      for (var k = 0; k < rowLen; k++) row[k] = k < avail ? data[p + k] : 0;
+      p += avail;
+      var left, up, ul;
+      for (var x = 0; x < rowLen; x++) {
+        left = x >= bpp ? row[x - bpp] : 0;
+        up = prev[x];
+        ul = x >= bpp ? prev[x - bpp] : 0;
+        switch (ft) {
+          case 0: break;
+          case 1: row[x] = (row[x] + left) & 0xff; break;
+          case 2: row[x] = (row[x] + up) & 0xff; break;
+          case 3: row[x] = (row[x] + ((left + up) >> 1)) & 0xff; break;
+          case 4: {
+            var pa = Math.abs(up - ul), pb = Math.abs(left - ul), pc = Math.abs(left + up - 2 * ul);
+            var pr = (pa <= pb && pa <= pc) ? left : (pb <= pc ? up : ul);
+            row[x] = (row[x] + pr) & 0xff; break;
+          }
+          default: break;
+        }
+      }
+      for (var j = 0; j < rowLen; j++) out.push(row[j]);
+      prev = row;
+      if (p >= data.length) break;
+    }
+    return new Uint8Array(out);
+  }
+
+  function asciiHexDecode(u8) {
+    var out = [], hi = -1;
+    for (var i = 0; i < u8.length; i++) {
+      var c = u8[i];
+      if (c === 62) break; // >
+      var v = -1;
+      if (c >= 48 && c <= 57) v = c - 48;
+      else if (c >= 65 && c <= 70) v = c - 55;
+      else if (c >= 97 && c <= 102) v = c - 87;
+      if (v < 0) continue;
+      if (hi < 0) hi = v; else { out.push((hi << 4) | v); hi = -1; }
+    }
+    if (hi >= 0) out.push(hi << 4);
+    return new Uint8Array(out);
+  }
+
+  function ascii85Decode(u8) {
+    var out = [], buf = [], i = 0;
+    if (u8[0] === 60 && u8[1] === 126) i = 2; // <~
+    for (; i < u8.length; i++) {
+      var c = u8[i];
+      if (c === 126) break; // ~>
+      if (c <= 32 || c === 0) continue;
+      if (c === 122 && buf.length === 0) { out.push(0, 0, 0, 0); continue; } // z
+      if (c < 33 || c > 117) continue;
+      buf.push(c - 33);
+      if (buf.length === 5) {
+        var n = 0;
+        for (var k = 0; k < 5; k++) n = n * 85 + buf[k];
+        out.push((n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255);
+        buf = [];
+      }
+    }
+    if (buf.length) {
+      var m = buf.length;
+      while (buf.length < 5) buf.push(84);
+      var v = 0;
+      for (var j = 0; j < 5; j++) v = v * 85 + buf[j];
+      var bytes = [(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255];
+      for (var b = 0; b < m - 1; b++) out.push(bytes[b]);
+    }
+    return new Uint8Array(out);
+  }
+
+  function runLengthDecode(u8) {
+    var out = [], i = 0;
+    while (i < u8.length) {
+      var len = u8[i++];
+      if (len === 128) break;
+      if (len < 128) {
+        for (var k = 0; k <= len && i < u8.length; k++) out.push(u8[i++]);
+      } else {
+        var b = u8[i++];
+        for (var j = 0; j < 257 - len; j++) out.push(b);
+      }
+    }
+    return new Uint8Array(out);
+  }
+
+  function lzwDecode(u8, early) {
+    var out = [], dict, dictLen, codeLen, prev, bitBuf = 0, bitCnt = 0, pos = 0;
+    function reset() {
+      dict = []; dictLen = 258; codeLen = 9; prev = null;
+      for (var i = 0; i < 256; i++) dict[i] = [i];
+      dict[256] = null; dict[257] = null;
+    }
+    reset();
+    function nextCode() {
+      while (bitCnt < codeLen) {
+        if (pos >= u8.length) return -1;
+        bitBuf = (bitBuf << 8) | u8[pos++];
+        bitCnt += 8;
+      }
+      var code = (bitBuf >> (bitCnt - codeLen)) & ((1 << codeLen) - 1);
+      bitCnt -= codeLen;
+      return code;
+    }
+    while (true) {
+      var code = nextCode();
+      if (code < 0 || code === 257) break;
+      if (code === 256) { reset(); continue; }
+      var entry;
+      if (code < dictLen && dict[code]) entry = dict[code];
+      else if (prev) entry = prev.concat([prev[0]]);
+      else break;
+      for (var i = 0; i < entry.length; i++) out.push(entry[i]);
+      if (prev) {
+        dict[dictLen++] = prev.concat([entry[0]]);
+        if (dictLen + (early ? 1 : 0) >= (1 << codeLen) && codeLen < 12) codeLen++;
+      }
+      prev = entry;
+    }
+    return new Uint8Array(out);
+  }
+
+  /* 팩스(CCITT) 압축은 지원하지 않음 — 호출부에서 건너뛴다 */
+  function ccittUnsupported() { return null; }
+
+  /* -------------------------------------------------------------- filters */
+  async function decodeFilters(data, filters, parms) {
+    if (!filters) return data;
+    if (!Array.isArray(filters)) filters = [filters];
+    if (!Array.isArray(parms)) parms = parms ? [parms] : [];
+    var out = data;
+    for (var i = 0; i < filters.length; i++) {
+      var f = filters[i];
+      var p = parms[i] || {};
+      switch (f) {
+        case "/FlateDecode": case "/Fl":
+          out = await inflate(out);
+          if (p && (p.Predictor || p.predictor)) {
+            out = applyPredictor(out, p.Predictor || p.predictor, p.Colors || 1, p.BitsPerComponent || 8, p.Columns || 1);
+          }
+          break;
+        case "/LZWDecode": case "/LZW":
+          out = lzwDecode(out, (p.EarlyChange === undefined ? true : !!p.EarlyChange));
+          if (p && (p.Predictor || p.predictor)) {
+            out = applyPredictor(out, p.Predictor || p.predictor, p.Colors || 1, p.BitsPerComponent || 8, p.Columns || 1);
+          }
+          break;
+        case "/ASCIIHexDecode": case "/AHx": out = asciiHexDecode(out); break;
+        case "/ASCII85Decode": case "/A85": out = ascii85Decode(out); break;
+        case "/RunLengthDecode": case "/RL": out = runLengthDecode(out); break;
+        case "/CCITTFaxDecode": case "/CCF": out = { ccitt: true, data: out, parms: p }; break;
+        case "/DCTDecode": case "/DCT": return { dct: true, data: out };
+        case "/JPXDecode": return { jpx: true, data: out };
+        case "/JBIG2Decode": return { jbig2: true, data: out };
+        case "/Crypt": break;
+        default: break;
+      }
+    }
+    return out;
+  }
+
+  /* ---------------------------------------------------------------- lexer */
+  function isWhite(c) { return c === 32 || c === 10 || c === 13 || c === 9 || c === 12 || c === 0; }
+  function isDelim(c) {
+    return c === 40 || c === 41 || c === 60 || c === 62 || c === 91 || c === 93 || c === 123 || c === 125 || c === 47 || c === 37;
+  }
+  function isRegular(c) { return !isWhite(c) && !isDelim(c); }
+
+  function Parser(bytes, pos) {
+    this.b = bytes;
+    this.p = pos || 0;
+    this.n = bytes.length;
+  }
+  Parser.prototype.skipWS = function () {
+    var b = this.b, n = this.n;
+    while (this.p < n) {
+      var c = b[this.p];
+      if (isWhite(c)) { this.p++; }
+      else if (c === 37) { // %
+        while (this.p < n && b[this.p] !== 10 && b[this.p] !== 13) this.p++;
+      } else break;
+    }
+  };
+  Parser.prototype.readTokenString = function () {
+    var b = this.b, n = this.n, s = this.p;
+    while (this.p < n && isRegular(b[this.p])) this.p++;
+    if (this.p === s) { this.p++; return null; }
+    return latin1(b.subarray(s, this.p));
+  };
+
+  // dict: {key:value} (prototype 없음) / array: [] / name: "/Name" / string: Uint8Array
+  // ref: {r:n, g:n} / number / boolean / null
+  Parser.prototype.parse = function () {
+    this.skipWS();
+    if (this.p >= this.n) return undefined;
+    var b = this.b, c = b[this.p];
+    if (c === 47) return this.parseName();
+    if (c === 40) return this.parseLiteralString();
+    if (c === 60) {
+      if (b[this.p + 1] === 60) return this.parseDict();
+      return this.parseHexString();
+    }
+    if (c === 91) return this.parseArray();
+    if (c === 93 || c === 62 || c === 41 || c === 125) { this.p++; return this.parse(); }
+    if (c === 123) { this.p++; return this.parse(); }
+    // number / keyword
+    var start = this.p, seenDot = false, neg = false;
+    if (c === 43 || c === 45) { neg = c === 45; this.p++; }
+    var isNum = true, digits = 0;
+    while (this.p < this.n) {
+      var ch = b[this.p];
+      if (ch >= 48 && ch <= 57) { digits++; this.p++; }
+      else if (ch === 46) { seenDot = true; this.p++; }
+      else break;
+    }
+    if (digits === 0) { // 키워드
+      this.p = start;
+      var tok = this.readTokenString();
+      if (tok === null) return this.parse();
+      if (tok === "true") return true;
+      if (tok === "false") return false;
+      if (tok === "null") return null;
+      return { kw: tok, pos: start };
+    }
+    var numStr = latin1(b.subarray(start, this.p));
+    // gen ref?  "12 0 R"
+    if (!seenDot) {
+      var save = this.p;
+      this.skipWS();
+      var d2s = this.p, d2 = 0;
+      while (this.p < this.n && b[this.p] >= 48 && b[this.p] <= 57) { this.p++; d2++; }
+      if (d2 > 0) {
+        var gen = parseInt(latin1(b.subarray(d2s, this.p)), 10);
+        this.skipWS();
+        if (this.p < this.n && b[this.p] === 82 && !isRegular(b[this.p + 1] === undefined ? 32 : b[this.p + 1])) {
+          this.p++;
+          return { r: parseInt(numStr, 10), g: gen };
+        }
+      }
+      this.p = save;
+    }
+    return parseFloat(numStr);
+  };
+  Parser.prototype.parseName = function () {
+    this.p++; // /
+    var b = this.b, n = this.n, s = this.p;
+    while (this.p < n && isRegular(b[this.p])) this.p++;
+    var raw = latin1(b.subarray(s, this.p));
+    if (raw.indexOf("#") >= 0) {
+      raw = raw.replace(/#([0-9a-fA-F]{2})/g, function (m, h) { return String.fromCharCode(parseInt(h, 16)); });
+    }
+    return "/" + raw;
+  };
+  Parser.prototype.parseLiteralString = function () {
+    this.p++; // (
+    var b = this.b, out = [], depth = 1, c;
+    while (this.p < this.n) {
+      c = b[this.p++];
+      if (c === 92) { // backslash
+        var e = b[this.p++];
+        switch (e) {
+          case 110: out.push(10); break;
+          case 114: out.push(13); break;
+          case 116: out.push(9); break;
+          case 98: out.push(8); break;
+          case 102: out.push(12); break;
+          case 40: out.push(40); break;
+          case 41: out.push(41); break;
+          case 92: out.push(92); break;
+          case 13: if (b[this.p] === 10) this.p++; break;
+          case 10: break;
+          default:
+            if (e >= 48 && e <= 55) {
+              var oct = e - 48, k = 0;
+              while (k < 2 && b[this.p] >= 48 && b[this.p] <= 55) { oct = oct * 8 + (b[this.p] - 48); this.p++; k++; }
+              out.push(oct & 0xff);
+            } else out.push(e & 0xff);
+        }
+      } else if (c === 40) { depth++; out.push(c); }
+      else if (c === 41) { depth--; if (depth === 0) break; out.push(c); }
+      else out.push(c);
+    }
+    return new Uint8Array(out);
+  };
+  Parser.prototype.parseHexString = function () {
+    this.p++; // <
+    var b = this.b, out = [], hi = -1, c;
+    while (this.p < this.n) {
+      c = b[this.p++];
+      if (c === 62) break;
+      var v = -1;
+      if (c >= 48 && c <= 57) v = c - 48;
+      else if (c >= 65 && c <= 70) v = c - 55;
+      else if (c >= 97 && c <= 102) v = c - 87;
+      if (v < 0) continue;
+      if (hi < 0) hi = v; else { out.push((hi << 4) | v); hi = -1; }
+    }
+    if (hi >= 0) out.push(hi << 4);
+    return new Uint8Array(out);
+  };
+  Parser.prototype.parseArray = function () {
+    this.p++; // [
+    var arr = [];
+    for (;;) {
+      this.skipWS();
+      if (this.p >= this.n) break;
+      if (this.b[this.p] === 93) { this.p++; break; }
+      var v = this.parse();
+      if (v === undefined) break;
+      arr.push(v);
+    }
+    return arr;
+  };
+  Parser.prototype.parseDict = function () {
+    this.p += 2; // <<
+    var d = Object.create(null);
+    for (;;) {
+      this.skipWS();
+      if (this.p >= this.n) break;
+      if (this.b[this.p] === 62 && this.b[this.p + 1] === 62) { this.p += 2; break; }
+      if (this.b[this.p] !== 47) { var junk = this.parse(); if (junk === undefined) break; continue; }
+      var key = this.parseName().slice(1);
+      var val = this.parse();
+      d[key] = val;
+    }
+    return d;
+  };
+
+  /* -------------------------------------------------------------- document */
+  function PDFDocument(bytes) {
+    this.b = bytes;
+    this.n = bytes.length;
+    this.objs = Object.create(null);   // num -> {num, val, stream:Uint8Array|null, streamRange:[s,e]}
+    this.cache = Object.create(null);  // num -> decoded stream / value
+    this.pageList = null;
+    this.encrypted = false;
+  }
+
+  PDFDocument.prototype.scan = function () {
+    var b = this.b, n = this.n, p = 0, found = 0;
+    var ranges = [];  // 스트림 내부 오탐 방지
+    var re = /(\d{1,10})[\x00\x09\x0a\x0c\x0d\x20]+(\d{1,5})[\x00\x09\x0a\x0c\x0d\x20]+obj/g;
+    var text = null;
+    function inRange(pos) {
+      for (var i = 0; i < ranges.length; i++) {
+        if (pos >= ranges[i][0] && pos < ranges[i][1]) return true;
+      }
+      return false;
+    }
+    // 바이트에서 직접 검색 (latin1 문자열이 빠르므로 한 번만 생성)
+    if (text === null) text = latin1(b);
+    var m;
+    while ((m = re.exec(text)) !== null) {
+      var startPos = m.index;
+      if (inRange(startPos)) continue;
+      // 이전 문자가 정규문자면 오탐
+      if (startPos > 0) {
+        var pc = b[startPos - 1];
+        if (isRegular(pc)) continue;
+      }
+      var num = parseInt(m[1], 10), gen = parseInt(m[2], 10);
+      if (num <= 0) continue;
+      var ps = new Parser(b, startPos + m[0].length);
+      ps.skipWS();
+      var val;
+      try { val = ps.parse(); } catch (e) { continue; }
+      if (val === undefined || (typeof val === 'object' && val && val.kw)) continue;
+      ps.skipWS();
+      var streamBytes = null, streamStart = 0, streamEnd = 0;
+      var kwAt = latin1(b.subarray(ps.p, Math.min(n, ps.p + 20)));
+      if (kwAt.indexOf("stream") === 0) {
+        var dataStart = ps.p + 6;
+        if (b[dataStart] === 13) dataStart++;
+        if (b[dataStart] === 10) dataStart++;
+        var len = null;
+        if (val && typeof val === 'object' && val.Length !== undefined) {
+          if (typeof val.Length === 'number') len = val.Length;
+          else if (val.Length && val.Length.r) {
+            var lo = this.objs[val.Length.r];
+            if (lo && typeof lo.val === 'number') len = lo.val;
+          }
+        }
+        var okLen = false;
+        if (len != null && len >= 0 && dataStart + len <= n) {
+          var tail = latin1(b.subarray(dataStart + len, Math.min(n, dataStart + len + 24)));
+          if (/^[\r\n\s]*endstream/.test(tail)) { streamEnd = dataStart + len; okLen = true; }
+        }
+        if (!okLen) {
+          var esPos = text.indexOf("endstream", dataStart);
+          streamEnd = esPos < 0 ? n : esPos;
+          while (streamEnd > dataStart && (b[streamEnd - 1] === 10 || b[streamEnd - 1] === 13)) streamEnd--;
+        }
+        streamBytes = b.subarray(dataStart, streamEnd);
+        streamStart = dataStart;
+        ranges.push([startPos, streamEnd]);
+        // endobj 로 이동
+        var eo = text.indexOf("endobj", streamEnd);
+        ps.p = eo < 0 ? streamEnd : eo + 6;
+      } else {
+        var eo2 = text.indexOf("endobj", ps.p);
+        var lim = eo2 < 0 ? Math.min(n, ps.p + 20) : eo2;
+        // endobj 가 아주 멀면 오탐으로 본다
+        if (eo2 < 0 || eo2 - ps.p > 400000) continue;
+        ps.p = eo2 + 6;
+      }
+      if (this.objs[num] && this.objs[num]._seen) { /* 증분 업데이트: 뒤에 나온 것이 최신 */ }
+      this.objs[num] = { num: num, val: val, stream: streamBytes, _seen: true };
+      found++;
+      re.lastIndex = ps.p;
+    }
+    // 스트림 안 ObjStm 확장은 decode 단계에서 객체 요청 시 처리
+    if (!found) throw new Error("PDF 구조를 읽지 못했습니다");
+    // 암호화 감지
+    var tm = /\/Encrypt[\s]*(\d+)\s+\d+\s+R|\/Encrypt\s*<</.exec(text);
+    if (tm) this.encrypted = true;
+  };
+
+  PDFDocument.prototype.get = function (num) {
+    return this.objs[num] ? this.objs[num].val : undefined;
+  };
+  PDFDocument.prototype.resolve = function (v) {
+    var guard = 0;
+    while (v && typeof v === 'object' && v.r !== undefined && guard++ < 32) {
+      var o = this.objs[v.r];
+      v = o ? o.val : undefined;
+    }
+    return v;
+  };
+  PDFDocument.prototype.dict = function (v) { return this.resolve(v); };
+  PDFDocument.prototype.num = function (v, dflt) {
+    v = this.resolve(v);
+    return typeof v === 'number' ? v : (dflt === undefined ? 0 : dflt);
+  };
+  PDFDocument.prototype.name = function (v) {
+    v = this.resolve(v);
+    return typeof v === 'string' && v.charAt(0) === '/' ? v : null;
+  };
+
+  PDFDocument.prototype.objEntry = function (numOrRef) {
+    var num = (numOrRef && numOrRef.r !== undefined) ? numOrRef.r : numOrRef;
+    return this.objs[num];
+  };
+
+  // 스트림 원본 바이트
+  PDFDocument.prototype.rawStream = function (ref) {
+    var e = this.objEntry(ref);
+    if (!e) return null;
+    if (e.stream) return e.stream;
+    // ObjStm 안에 들어있는 경우 없음
+    return null;
+  };
+
+  // 스트림 디코드 (필터 적용).  캐시
+  PDFDocument.prototype.stream = async function (ref) {
+    var num = (ref && ref.r !== undefined) ? ref.r : ref;
+    if (this.cache["s" + num] !== undefined) return this.cache["s" + num];
+    var e = this.objEntry(num);
+    if (!e) return null;
+    var dict = e.val;
+    var raw = e.stream;
+    if (raw === null || raw === undefined) {
+      // ObjStm 내부 객체일 수 있음
+      var inner = await this.fromObjStm(num);
+      if (inner) {
+        e = inner; dict = e.val; raw = e.stream;
+      }
+    }
+    if (!raw) { this.cache["s" + num] = null; return null; }
+    var filters = this.resolve(dict.Filter);
+    var parms = this.resolve(dict.DecodeParms);
+    var out;
+    try {
+      out = await decodeFilters(raw, filters, parms ? (Array.isArray(parms) ? parms.map(function (x) { return x && x.constructor === Object || typeof x === 'object' ? x : {}; }) : [parms]) : null);
+    } catch (err) {
+      out = null;
+    }
+    this.cache["s" + num] = out;
+    return out;
+  };
+
+  PDFDocument.prototype.fromObjStm = async function (num) {
+    if (this._objStmDone) return null;
+    this._objStmDone = true;
+    var self = this;
+    var jobs = [];
+    Object.keys(this.objs).forEach(function (k) {
+      var o = self.objs[k];
+      if (o.stream && o.val && self.name(o.val.Type) === "/ObjStm") jobs.push(o);
+    });
+    for (var i = 0; i < jobs.length; i++) {
+      var o = jobs[i];
+      var N = this.num(o.val.N, 0), First = this.num(o.val.First, 0);
+      var data = await this.stream(o.num);
+      if (!data || !data.length) continue;
+      var head = latin1(data.subarray(0, Math.min(data.length, First))).trim().split(/\s+/);
+      for (var j = 0; j < N; j++) {
+        var onum = parseInt(head[j * 2], 10), off = parseInt(head[j * 2 + 1], 10);
+        if (!isFinite(onum) || !isFinite(off)) continue;
+        if (this.objs[onum]) continue;
+        var s = First + off;
+        var next = (j + 1 < N) ? First + parseInt(head[(j + 1) * 2 + 1], 10) : data.length;
+        var ps = new Parser(data, s);
+        try {
+          var v = ps.parse();
+          this.objs[onum] = { num: onum, val: v, stream: null };
+        } catch (e) { }
+      }
+    }
+    if (this.objs[num]) return this.objs[num];
+    return null;
+  };
+
+  /* 페이지 트리 */
+  PDFDocument.prototype.buildPages = function () {
+    if (this.pageList) return this.pageList;
+    var self = this, pages = [], cat = null, rootPages = null;
+    Object.keys(this.objs).forEach(function (k) {
+      var o = self.objs[k];
+      if (cat) return;
+      if (o.val && self.name(o.val.Type) === "/Catalog") cat = o.val;
+    });
+    if (!cat) {
+      Object.keys(this.objs).forEach(function (k) {
+        var o = self.objs[k];
+        if (cat) return;
+        if (o.val && o.val.Pages) cat = o.val;
+      });
+    }
+    if (cat) rootPages = this.resolve(cat.Pages);
+    if (!rootPages) {
+      Object.keys(this.objs).forEach(function (k) {
+        var o = self.objs[k];
+        if (rootPages) return;
+        if (o.val && self.name(o.val.Type) === "/Pages" && o.val.Parent === undefined) rootPages = o.val;
+      });
+    }
+    var seen = Object.create(null);
+    var inherited = { Resources: undefined, MediaBox: undefined, CropBox: undefined, Rotate: undefined };
+    (function walk(node, inh, depth) {
+      if (!node || typeof node !== 'object' || depth > 64) return;
+      var key = node.__num !== undefined ? node.__num : null;
+      if (key !== null) { if (seen[key]) return; seen[key] = 1; }
+      var mine = {
+        Resources: node.Resources !== undefined ? node.Resources : inh.Resources,
+        MediaBox: node.MediaBox !== undefined ? node.MediaBox : inh.MediaBox,
+        CropBox: node.CropBox !== undefined ? node.CropBox : inh.CropBox,
+        Rotate: node.Rotate !== undefined ? node.Rotate : inh.Rotate
+      };
+      var t = self.name(node.Type);
+      if (t === "/Page") {
+        pages.push({ dict: node, resources: mine.Resources, mediaBox: mine.MediaBox, cropBox: mine.CropBox, rotate: mine.Rotate });
+        return;
+      }
+      var kids = self.resolve(node.Kids);
+      if (Array.isArray(kids)) for (var i = 0; i < kids.length; i++) walk(self.resolve(kids[i]), mine, depth + 1);
+    })(rootPages, inherited, 0);
+    if (!pages.length) {
+      var arr = [];
+      Object.keys(this.objs).forEach(function (k) {
+        var o = self.objs[k];
+        if (o.val && self.name(o.val.Type) === "/Page") arr.push(o);
+      });
+      arr.sort(function (a, b) { return a.num - b.num; });
+      for (var i = 0; i < arr.length; i++) {
+        var node = arr[i].val;
+        pages.push({ dict: node, resources: node.Resources, mediaBox: node.MediaBox, cropBox: node.CropBox, rotate: node.Rotate });
+      }
+    }
+    this.pageList = pages;
+    return pages;
+  };
+
+  PDFDocument.prototype.pageBox = function (page) {
+    var self = this;
+    function box(v, dflt) {
+      var a = self.resolve(v);
+      if (Array.isArray(a) && a.length === 4) {
+        var x0 = self.num(a[0]), y0 = self.num(a[1]), x1 = self.num(a[2]), y1 = self.num(a[3]);
+        return [Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)];
+      }
+      return dflt;
+    }
+    var media = box(page.mediaBox, [0, 0, 612, 792]);
+    var crop = box(page.cropBox, null);
+    var r = crop ? [Math.max(media[0], crop[0]), Math.max(media[1], crop[1]), Math.min(media[2], crop[2]), Math.min(media[3], crop[3])] : media;
+    if (r[2] - r[0] < 1 || r[3] - r[1] < 1) r = media;
+    var rot = ((this.num(page.rotate, 0) % 360) + 360) % 360;
+    return { x0: r[0], y0: r[1], x1: r[2], y1: r[3], w: r[2] - r[0], h: r[3] - r[1], rotate: rot };
+  };
+
+  return {
+    bytes: { latin1: latin1, toBytes: toBytes, concat: concatBytes },
+    inflate: inflate,
+    decodeFilters: decodeFilters,
+    Parser: Parser,
+    Document: PDFDocument,
+    ccitt: ccittUnsupported
+  };
+})();
+
+/* ==========================================================================
+   Part 2 : 폰트 — TrueType(glyf) · CFF(Type2) 외곽선 추출 + 인코딩/폭
+   ========================================================================== */
+(function (PDFR) {
+  "use strict";
+
+  var latin1 = PDFR.bytes.latin1;
+
+  /* ------------------------------------------------------- 인코딩 테이블 */
+  // 코드(0x00~0xFF) → 유니코드.  0x20~0x7E 는 공통 ASCII.
+  var WIN_ANSI_HIGH = {
+    0x80: 0x20AC, 0x82: 0x201A, 0x83: 0x0192, 0x84: 0x201E, 0x85: 0x2026, 0x86: 0x2020, 0x87: 0x2021,
+    0x88: 0x02C6, 0x89: 0x2030, 0x8A: 0x0160, 0x8B: 0x2039, 0x8C: 0x0152, 0x8E: 0x017D, 0x91: 0x2018,
+    0x92: 0x2019, 0x93: 0x201C, 0x94: 0x201D, 0x95: 0x2022, 0x96: 0x2013, 0x97: 0x2014, 0x98: 0x02DC,
+    0x99: 0x2122, 0x9A: 0x0161, 0x9B: 0x203A, 0x9C: 0x0153, 0x9E: 0x017E, 0x9F: 0x0178
+  };
+  var MAC_ROMAN_HIGH = {
+    0x80: 0x00C4, 0x81: 0x00C5, 0x82: 0x00C7, 0x83: 0x00C9, 0x84: 0x00D1, 0x85: 0x00D6, 0x86: 0x00DC,
+    0x87: 0x00E1, 0x88: 0x00E0, 0x89: 0x00E2, 0x8A: 0x00E4, 0x8B: 0x00E3, 0x8C: 0x00E5, 0x8D: 0x00E7,
+    0x8E: 0x00E9, 0x8F: 0x00E8, 0x90: 0x00EA, 0x91: 0x00EB, 0x92: 0x00ED, 0x93: 0x00EC, 0x94: 0x00EE,
+    0x95: 0x00EF, 0x96: 0x00F1, 0x97: 0x00F3, 0x98: 0x00F2, 0x99: 0x00F4, 0x9A: 0x00F6, 0x9B: 0x00F5,
+    0x9C: 0x00FA, 0x9D: 0x00F9, 0x9E: 0x00FB, 0x9F: 0x00FC, 0xA0: 0x2020, 0xA1: 0x00B0, 0xA2: 0x00A2,
+    0xA3: 0x00A3, 0xA4: 0x00A7, 0xA5: 0x2022, 0xA6: 0x00B6, 0xA7: 0x00DF, 0xA8: 0x00AE, 0xA9: 0x00A9,
+    0xAA: 0x2122, 0xAB: 0x00B4, 0xAC: 0x00A8, 0xAD: 0x2260, 0xAE: 0x00C6, 0xAF: 0x00D8, 0xB0: 0x221E,
+    0xB1: 0x00B1, 0xB2: 0x2264, 0xB3: 0x2265, 0xB4: 0x00A5, 0xB5: 0x00B5, 0xB6: 0x2202, 0xB7: 0x2211,
+    0xB8: 0x220F, 0xB9: 0x03C0, 0xBA: 0x222B, 0xBB: 0x00AA, 0xBC: 0x00BA, 0xBD: 0x03A9, 0xBE: 0x00E6,
+    0xBF: 0x00F8, 0xC0: 0x00BF, 0xC1: 0x00A1, 0xC2: 0x00AC, 0xC3: 0x221A, 0xC4: 0x0192, 0xC5: 0x2248,
+    0xC6: 0x2206, 0xC7: 0x00AB, 0xC8: 0x00BB, 0xC9: 0x2026, 0xCA: 0x00A0, 0xCB: 0x00C0, 0xCC: 0x00C3,
+    0xCD: 0x00D5, 0xCE: 0x0152, 0xCF: 0x0153, 0xD0: 0x2013, 0xD1: 0x2014, 0xD2: 0x201C, 0xD3: 0x201D,
+    0xD4: 0x2018, 0xD5: 0x2019, 0xD6: 0x00F7, 0xD7: 0x25CA, 0xD8: 0x00FF, 0xD9: 0x0178, 0xDA: 0x2044,
+    0xDB: 0x20AC, 0xDC: 0x2039, 0xDD: 0x203A, 0xDE: 0xFB01, 0xDF: 0xFB02, 0xE0: 0x2021, 0xE1: 0x00B7,
+    0xE2: 0x201A, 0xE3: 0x201E, 0xE4: 0x2030, 0xE5: 0x00C2, 0xE6: 0x00CA, 0xE7: 0x00C1, 0xE8: 0x00CB,
+    0xE9: 0x00C8, 0xEA: 0x00CD, 0xEB: 0x00CE, 0xEC: 0x00CF, 0xED: 0x00CC, 0xEE: 0x00D3, 0xEF: 0x00D4,
+    0xF0: 0xF8FF, 0xF1: 0x00D2, 0xF2: 0x00DA, 0xF3: 0x00DB, 0xF4: 0x00D9, 0xF5: 0x0131, 0xF6: 0x02C6,
+    0xF7: 0x02DC, 0xF8: 0x00AF, 0xF9: 0x02D8, 0xFA: 0x02D9, 0xFB: 0x02DA, 0xFC: 0x00B8, 0xFD: 0x02DD,
+    0xFE: 0x02DB, 0xFF: 0x02C7
+  };
+
+  // 글리프 이름 → 유니코드 (자주 쓰이는 것만)
+  var GLYPHS = {
+    space: 32, exclam: 33, quotedbl: 34, numbersign: 35, dollar: 36, percent: 37, ampersand: 38,
+    quotesingle: 39, quoteright: 0x2019, parenleft: 40, parenright: 41, asterisk: 42, plus: 43,
+    comma: 44, hyphen: 45, period: 46, slash: 47, zero: 48, one: 49, two: 50, three: 51, four: 52,
+    five: 53, six: 54, seven: 55, eight: 56, nine: 57, colon: 58, semicolon: 59, less: 60,
+    equal: 61, greater: 62, question: 63, at: 64, bracketleft: 91, backslash: 92, bracketright: 93,
+    asciicircum: 94, underscore: 95, grave: 96, braceleft: 123, bar: 124, braceright: 125,
+    asciitilde: 126, quoteleft: 0x2018, quotedblleft: 0x201C, quotedblright: 0x201D,
+    bullet: 0x2022, endash: 0x2013, emdash: 0x2014, ellipsis: 0x2026, dagger: 0x2020,
+    daggerdbl: 0x2021, perthousand: 0x2030, guilsinglleft: 0x2039, guilsinglright: 0x203A,
+    quotedblbase: 0x201E, quotesinglbase: 0x201A, florin: 0x0192, fraction: 0x2044,
+    germandbls: 0x00DF, AE: 0x00C6, ae: 0x00E6, Oslash: 0x00D8, oslash: 0x00F8,
+    OE: 0x0152, oe: 0x0153, Lslash: 0x0141, lslash: 0x0142, dotlessi: 0x0131,
+    circumflex: 0x02C6, tilde: 0x02DC, breve: 0x02D8, dotaccent: 0x02D9, ring: 0x02DA,
+    ogonek: 0x02DB, caron: 0x02C7, hungarumlaut: 0x02DD, dieresis: 0x00A8, macron: 0x00AF,
+    acute: 0x00B4, cedilla: 0x00B8, copyright: 0x00A9, registered: 0x00AE, trademark: 0x2122,
+    degree: 0x00B0, plusminus: 0x00B1, multiply: 0x00D7, divide: 0x00F7, minus: 0x2212,
+    mu: 0x00B5, paragraph: 0x00B6, section: 0x00A7, cent: 0x00A2, sterling: 0x00A3,
+    yen: 0x00A5, Euro: 0x20AC, currency: 0x00A4, brokenbar: 0x00A6, ordfeminine: 0x00AA,
+    ordmasculine: 0x00BA, onehalf: 0x00BD, onequarter: 0x00BC, threequarters: 0x00BE,
+    exclamdown: 0x00A1, questiondown: 0x00BF, nbspace: 0x00A0, sfthyphen: 0x00AD,
+    ff: 0xFB00, fi: 0xFB01, fl: 0xFB02, ffi: 0xFB03, ffl: 0xFB04, dotlessj: 0x0237,
+    ntilde: 0x00F1, Ntilde: 0x00D1, ccedilla: 0x00E7, Ccedilla: 0x00C7, eth: 0x00F0,
+    Eth: 0x00D0, thorn: 0x00FE, Thorn: 0x00DE
+  };
+  function glyphNameToUnicode(name) {
+    if (!name) return null;
+    if (GLYPHS[name] !== undefined) return GLYPHS[name];
+    if (/^[A-Za-z]$/.test(name)) return name.charCodeAt(0);
+    var m = /^uni([0-9A-Fa-f]{4})/.exec(name);
+    if (m) return parseInt(m[1], 16);
+    m = /^u([0-9A-Fa-f]{4,6})$/.exec(name);
+    if (m) return parseInt(m[1], 16);
+    // accented letters  Aacute / egrave ...
+    m = /^([A-Za-z])(acute|grave|circumflex|dieresis|tilde|ring|cedilla|caron|breve|ogonek|macron|dotaccent|hungarumlaut)$/.exec(name);
+    if (m) {
+      var base = m[1], acc = m[2];
+      var accMap = { acute: 0x0301, grave: 0x0300, circumflex: 0x0302, dieresis: 0x0308, tilde: 0x0303, ring: 0x030A, cedilla: 0x0327, caron: 0x030C, breve: 0x0306, ogonek: 0x0328, macron: 0x0304, dotaccent: 0x0307, hungarumlaut: 0x030B };
+      var NFD = 0;
+      try { var norm = (base + String.fromCharCode(accMap[acc])).normalize("NFC"); if (norm.length === 1) return norm.charCodeAt(0); } catch (e) { }
+      return null;
+    }
+    return null;
+  }
+
+  function baseEncodingTable(name) {
+    var map = {};
+    var i;
+    for (i = 32; i < 127; i++) map[i] = i;
+    map[0x27] = 0x2019; // 타입1 표준에서 ' 는 quoteright (WinAnsi 제외)
+    if (name === "/WinAnsiEncoding") {
+      for (i = 0x20; i < 0x7F; i++) map[i] = i;
+      map[0x27] = 0x27; map[0x60] = 0x60;
+      for (var k in WIN_ANSI_HIGH) map[k] = WIN_ANSI_HIGH[k];
+    } else if (name === "/MacRomanEncoding") {
+      for (i = 0x20; i < 0x7F; i++) map[i] = i;
+      map[0x27] = 0x27; map[0x60] = 0x60;
+      for (var k2 in MAC_ROMAN_HIGH) map[k2] = MAC_ROMAN_HIGH[k2];
+    } else if (name === "/MacExpertEncoding") {
+      for (i = 0x20; i < 0x7F; i++) map[i] = i;
+    } else {
+      // StandardEncoding
+      map[0x27] = 0x2019; map[0x60] = 0x2018;
+      map[0xA1] = 0x00A1; map[0xA2] = 0x00A2; map[0xA3] = 0x00A3; map[0xA4] = 0x2044;
+      map[0xA5] = 0x00A5; map[0xA6] = 0x0192; map[0xA7] = 0x00A7; map[0xA8] = 0x00A4;
+      map[0xA9] = 0x27; map[0xAA] = 0x201C; map[0xAB] = 0x00AB; map[0xAC] = 0x2039;
+      map[0xAD] = 0x203A; map[0xAE] = 0xFB01; map[0xAF] = 0xFB02; map[0xB1] = 0x2013;
+      map[0xB2] = 0x2020; map[0xB3] = 0x2021; map[0xB4] = 0x00B7; map[0xB6] = 0x00B6;
+      map[0xB7] = 0x2022; map[0xB8] = 0x201A; map[0xB9] = 0x201E; map[0xBA] = 0x201D;
+      map[0xBB] = 0x00BB; map[0xBC] = 0x2026; map[0xBD] = 0x2030; map[0xBF] = 0x00BF;
+      map[0xC1] = 0x60; map[0xC2] = 0x00B4; map[0xC3] = 0x02C6; map[0xC4] = 0x02DC;
+      map[0xC5] = 0x00AF; map[0xC6] = 0x02D8; map[0xC7] = 0x02D9; map[0xC8] = 0x00A8;
+      map[0xCA] = 0x02DA; map[0xCB] = 0x00B8; map[0xCD] = 0x02DD; map[0xCE] = 0x02DB;
+      map[0xCF] = 0x02C7; map[0xD0] = 0x2014; map[0xE1] = 0x00C6; map[0xE3] = 0x00AA;
+      map[0xE8] = 0x0141; map[0xE9] = 0x00D8; map[0xEA] = 0x0152; map[0xEB] = 0x00BA;
+      map[0xF1] = 0x00E6; map[0xF5] = 0x0131; map[0xF8] = 0x0142; map[0xF9] = 0x00F8;
+      map[0xFA] = 0x0153; map[0xFB] = 0x00DF;
+    }
+    return map;
+  }
+
+  /* --------------------------------------------------------- TrueType 폰트 */
+  function r16(b, o) { return (b[o] << 8) | b[o + 1]; }
+  function s16(b, o) { var v = (b[o] << 8) | b[o + 1]; return v & 0x8000 ? v - 0x10000 : v; }
+  function r32(b, o) { return ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0; }
+
+  function TrueTypeFont(bytes) {
+    this.b = bytes;
+    this.valid = false;
+    try { this._parse(); } catch (e) { this.valid = false; }
+  }
+  TrueTypeFont.prototype._parse = function () {
+    var b = this.b;
+    if (b.length < 12) return;
+    this.tables = {};
+    var base = 0;
+    var tag = latin1(b.subarray(0, 4));
+    if (tag === "ttcf") {
+      // TTC: 첫 폰트
+      var off = r32(b, 12);
+      base = off;
+      tag = latin1(b.subarray(base, base + 4));
+    }
+    var numTables = r16(b, base + 4);
+    for (var i = 0; i < numTables; i++) {
+      var rec = base + 12 + i * 16;
+      if (rec + 16 > b.length) break;
+      var t = latin1(b.subarray(rec, rec + 4));
+      this.tables[t] = { off: r32(b, rec + 8), len: r32(b, rec + 12) };
+    }
+    if (!this.tables.head || !this.tables.maxp) {
+      // CFF 기반 OpenType
+      if (this.tables["CFF "] || this.tables.CFF2) { this.hasCFF = this.tables["CFF "] || this.tables.CFF2; this.valid = true; }
+      return;
+    }
+    var head = this.tables.head.off;
+    this.unitsPerEm = r16(b, head + 18) || 1000;
+    this.indexToLocFormat = s16(b, head + 50);
+    var maxp = this.tables.maxp.off;
+    this.numGlyphs = r16(b, maxp + 4);
+    var locaOff = this.tables.loca ? this.tables.loca.off : null;
+    if (!locaOff || !this.tables.glyf) {
+      if (this.tables["CFF "]) this.hasCFF = this.tables["CFF "];
+      this.valid = !!this.hasCFF;
+      return;
+    }
+    // loca
+    var loca = new Uint32Array(this.numGlyphs + 1);
+    if (this.indexToLocFormat === 0) {
+      for (var j = 0; j <= this.numGlyphs; j++) loca[j] = r16(b, locaOff + j * 2) * 2;
+    } else {
+      for (var j2 = 0; j2 <= this.numGlyphs; j2++) loca[j2] = r32(b, locaOff + j2 * 4);
+    }
+    this.loca = loca;
+    this.glyfOff = this.tables.glyf.off;
+    this.cmap = this._parseCmap();
+    this.postNames = this._parsePost();
+    this.valid = true;
+  };
+  TrueTypeFont.prototype._parseCmap = function () {
+    var b = this.b, t = this.tables.cmap;
+    if (!t) return null;
+    var base = t.off;
+    var n = r16(b, base + 2), best = null, bestScore = -1;
+    for (var i = 0; i < n; i++) {
+      var p = base + 4 + i * 8;
+      var plat = r16(b, p), enc = r16(b, p + 2), off = r32(b, p + 4);
+      var score = -1;
+      if (plat === 3 && enc === 10) score = 5;
+      else if (plat === 0 && (enc === 4 || enc === 6)) score = 4;
+      else if (plat === 3 && enc === 1) score = 3;
+      else if (plat === 0) score = 2;
+      else if (plat === 1 && enc === 0) score = 1;
+      if (score > bestScore) { bestScore = score; best = base + off; }
+    }
+    if (best === null) return null;
+    return this._readCmapSubtable(best);
+  };
+  TrueTypeFont.prototype._readCmapSubtable = function (off) {
+    var b = this.b, fmt = r16(b, off);
+    var map = null;
+    if (fmt === 0) {
+      map = {};
+      for (var i = 0; i < 256; i++) map[i] = b[off + 6 + i];
+      return { fmt: 0, map: map };
+    }
+    if (fmt === 4) {
+      var segX2 = r16(b, off + 6), segs = segX2 / 2;
+      var endO = off + 14, startO = endO + segX2 + 2, deltaO = startO + segX2, rangeO = deltaO + segX2;
+      return {
+        fmt: 4, segs: segs,
+        get: function (code) {
+          if (code > 0xFFFF) return 0;
+          for (var s = 0; s < segs; s++) {
+            var end = r16(b, endO + s * 2);
+            if (code <= end) {
+              var start = r16(b, startO + s * 2);
+              if (code < start) return 0;
+              var delta = s16(b, deltaO + s * 2);
+              var ro = r16(b, rangeO + s * 2);
+              if (ro === 0) return (code + delta) & 0xFFFF;
+              var gi = rangeO + s * 2 + ro + (code - start) * 2;
+              if (gi + 1 >= b.length) return 0;
+              var g = r16(b, gi);
+              return g === 0 ? 0 : (g + delta) & 0xFFFF;
+            }
+          }
+          return 0;
+        }
+      };
+    }
+    if (fmt === 6) {
+      var first = r16(b, off + 6), count = r16(b, off + 8);
+      return {
+        fmt: 6, get: function (code) {
+          if (code < first || code >= first + count) return 0;
+          return r16(b, off + 10 + (code - first) * 2);
+        }
+      };
+    }
+    if (fmt === 12) {
+      var ngroups = r32(b, off + 12);
+      var groups = [];
+      for (var g = 0; g < ngroups; g++) {
+        var p = off + 16 + g * 12;
+        groups.push([r32(b, p), r32(b, p + 4), r32(b, p + 8)]);
+      }
+      return {
+        fmt: 12, get: function (code) {
+          var lo = 0, hi = groups.length - 1;
+          while (lo <= hi) {
+            var mid = (lo + hi) >> 1, gr = groups[mid];
+            if (code < gr[0]) hi = mid - 1;
+            else if (code > gr[1]) lo = mid + 1;
+            else return gr[2] + (code - gr[0]);
+          }
+          return 0;
+        }
+      };
+    }
+    return null;
+  };
+  TrueTypeFont.prototype._parsePost = function () {
+    var b = this.b, t = this.tables.post;
+    if (!t) return null;
+    var off = t.off, fmt = r32(b, off);
+    if (fmt !== 0x00020000) return null;
+    var n = r16(b, off + 32), idx = [], i;
+    for (i = 0; i < n; i++) idx.push(r16(b, off + 34 + i * 2));
+    var names = [], p = off + 34 + n * 2;
+    while (p >= 0 && p < b.length && names.length < 3000) {
+      var len = b[p];
+      if (p + 1 + len > b.length) break;
+      names.push(latin1(b.subarray(p + 1, p + 1 + len)));
+      p += 1 + len;
+      if (len === 0 && names.length > n) break;
+    }
+    var map = {};
+    for (i = 0; i < n; i++) {
+      var v = idx[i];
+      if (v >= 258) {
+        var nm = names[v - 258];
+        if (nm) map[nm] = i;
+      }
+    }
+    return map;
+  };
+  TrueTypeFont.prototype.gidForUnicode = function (cp) {
+    if (!this.cmap) return 0;
+    try { return this.cmap.get(cp) || 0; } catch (e) { return 0; }
+  };
+  TrueTypeFont.prototype.gidForName = function (name) {
+    if (this.postNames && this.postNames[name] !== undefined) return this.postNames[name];
+    var uni = glyphNameToUnicode(name);
+    if (uni === null) return null;
+    var g = this.gidForUnicode(uni);
+    return g || null;
+  };
+
+  // 글리프 외곽선을 Path2D(em 단위)로
+  TrueTypeFont.prototype.glyphPath = function (gid) {
+    if (!this._pathCache) this._pathCache = {};
+    if (this._pathCache[gid] !== undefined) return this._pathCache[gid];
+    var path = null;
+    if (this.loca && gid >= 0 && gid < this.numGlyphs) {
+      var start = this.glyfOff + this.loca[gid], end = this.glyfOff + this.loca[gid + 1];
+      if (end > start) {
+        try {
+          path = new Path2D();
+          this._emitGlyph(gid, path, 0, 1, 0, 0, 1, 0, 0);
+        } catch (e) { path = null; }
+      }
+    }
+    this._pathCache[gid] = path;
+    return path;
+  };
+  TrueTypeFont.prototype._emitGlyph = function (gid, path, depth, a, b2, c, d, dx, dy) {
+    if (depth > 6) return;
+    var b = this.b;
+    var start = this.glyfOff + this.loca[gid], end = this.glyfOff + this.loca[gid + 1];
+    if (end <= start) return;
+    var sc = 1 / (this.unitsPerEm || 1000);
+    var nc = s16(b, start);
+    if (nc >= 0) {
+      var p = start + 10;
+      var endPts = [];
+      for (var i = 0; i < nc; i++) { endPts.push(r16(b, p)); p += 2; }
+      var insLen = r16(b, p); p += 2 + insLen;
+      var nPts = nc ? endPts[nc - 1] + 1 : 0;
+      var flags = [];
+      while (flags.length < nPts) {
+        var fl = b[p++];
+        flags.push(fl);
+        if (fl & 8) { var rep = b[p++]; for (var rf = 0; rf < rep && flags.length < nPts; rf++) flags.push(fl); }
+      }
+      var xs = [], ys = [], v = 0;
+      for (var k = 0; k < nPts; k++) {
+        var fl2 = flags[k];
+        if (fl2 & 2) { var d1 = b[p++]; v += (fl2 & 16) ? d1 : -d1; }
+        else if (!(fl2 & 16)) { v += s16(b, p); p += 2; }
+        xs.push(v);
+      }
+      v = 0;
+      for (var k2 = 0; k2 < nPts; k2++) {
+        var fl3 = flags[k2];
+        if (fl3 & 4) { var d2 = b[p++]; v += (fl3 & 32) ? d2 : -d2; }
+        else if (!(fl3 & 32)) { v += s16(b, p); p += 2; }
+        ys.push(v);
+      }
+      var ptIdx = 0;
+      for (var ci = 0; ci < nc; ci++) {
+        var last = endPts[ci];
+        var pts = [];
+        for (var q = ptIdx; q <= last; q++) {
+          var X = xs[q] * a + ys[q] * c + dx;
+          var Y = xs[q] * b2 + ys[q] * d + dy;
+          pts.push([X, Y, !!(flags[q] & 1)]);
+        }
+        ptIdx = last + 1;
+        if (!pts.length) continue;
+        // 시작점 결정
+        var firstOn = -1, n = pts.length;
+        for (var q2 = 0; q2 < n; q2++) if (pts[q2][2]) { firstOn = q2; break; }
+        var sx, sy, seq;
+        if (firstOn < 0) {
+          // 전부 오프커브
+          sx = (pts[0][0] + pts[1 % n][0]) / 2; sy = (pts[0][1] + pts[1 % n][1]) / 2;
+          seq = [];
+          for (var q3 = 0; q3 < n; q3++) { seq.push(pts[(q3) % n]); seq.push(pts[(q3 + 1) % n]); }
+          // pts를 1칸 돌려 시작
+          seq = [];
+          for (var q4 = 1; q4 <= n; q4++) { seq.push(pts[q4 % n]); if (q4 < n) seq.push(pts[(q4 + 1) % n]); }
+        } else {
+          sx = pts[firstOn][0]; sy = pts[firstOn][1];
+          seq = [];
+          for (var q5 = 1; q5 <= n; q5++) seq.push(pts[(firstOn + q5) % n]);
+        }
+        path.moveTo(sx * sc, sy * sc);
+        var i2 = 0;
+        while (i2 < seq.length) {
+          var pt = seq[i2];
+          if (pt[2]) { path.lineTo(pt[0] * sc, pt[1] * sc); i2++; }
+          else {
+            var ctrl = pt;
+            var nxt = seq[i2 + 1];
+            if (nxt && !nxt[2]) {
+              path.quadraticCurveTo(ctrl[0] * sc, ctrl[1] * sc, ((ctrl[0] + nxt[0]) / 2) * sc, ((ctrl[1] + nxt[1]) / 2) * sc);
+              i2++;
+            } else if (nxt) {
+              path.quadraticCurveTo(ctrl[0] * sc, ctrl[1] * sc, nxt[0] * sc, nxt[1] * sc);
+              i2 += 2;
+            } else { i2++; }
+          }
+        }
+        path.closePath();
+      }
+    } else {
+      // composite glyph
+      var p2 = start + 10;
+      var more = true;
+      while (more) {
+        var flags2 = r16(b, p2); p2 += 2;
+        var compGid = r16(b, p2); p2 += 2;
+        var arg1, arg2;
+        if (flags2 & 1) { arg1 = s16(b, p2); arg2 = s16(b, p2 + 2); p2 += 4; }
+        else { arg1 = (b[p2] << 24) >> 24; arg2 = (b[p2 + 1] << 24) >> 24; p2 += 2; }
+        var ta = 1, tb = 0, tc = 0, td = 1;
+        if (flags2 & 8) { ta = td = s16(b, p2) / 16384; p2 += 2; }
+        else if (flags2 & 0x40) { ta = s16(b, p2) / 16384; td = s16(b, p2 + 2) / 16384; p2 += 4; }
+        else if (flags2 & 0x80) {
+          ta = s16(b, p2) / 16384; tb = s16(b, p2 + 2) / 16384;
+          tc = s16(b, p2 + 4) / 16384; td = s16(b, p2 + 6) / 16384; p2 += 8;
+        }
+        var ndx = arg1, ndy = arg2;
+        if (!(flags2 & 2)) {
+          // point matching — 근사: (0,0)
+          ndx = 0; ndy = 0;
+        }
+        // 이전 변환과 결합
+        var na = a * ta + c * tb, nb = b2 * ta + d * tb;
+        var nc2 = a * tc + c * td, nd = b2 * tc + d * td;
+        var ndx2 = a * ndx + c * ndy + dx, ndy2 = b2 * ndx + d * ndy + dy;
+        this._emitGlyph(compGid, path, depth + 1, na, nb, nc2, nd, ndx2, ndy2);
+        if (!(flags2 & 0x20)) more = false;
+      }
+    }
+  };
+
+  /* --------------------------------------------------------------- CFF 폰트 */
+  function CFFFont(bytes, cffOff) {
+    this.b = bytes;
+    this.off = cffOff || 0;
+    this.valid = false;
+    try {
+      this._parse();
+      this.valid = true;
+    } catch (e) { this.valid = false; }
+  }
+  function cffIndex(b, off) {
+    var count = r16(b, off);
+    if (count === 0) return { items: [], end: off + 2 };
+    var offSize = b[off + 2];
+    var offStart = off + 3;
+    var dataStart = offStart + (count + 1) * offSize;
+    var offsets = [];
+    for (var i = 0; i <= count; i++) {
+      var p = offStart + i * offSize, v = 0;
+      for (var k = 0; k < offSize; k++) v = (v << 8) | b[p + k];
+      offsets.push(v);
+    }
+    var items = [];
+    for (var j = 0; j < count; j++) items.push([dataStart + offsets[j] - 1, dataStart + offsets[j + 1] - 1]);
+    return { items: items, end: dataStart + offsets[count] - 1 };
+  }
+  function cffDict(b, start, end) {
+    var d = {}, stack = [], i = start;
+    while (i < end) {
+      var c = b[i];
+      if (c <= 21) {
+        if (c === 12) {
+          var c2 = b[i + 1]; i += 2;
+          d["12" + c2] = stack; stack = [];
+        } else {
+          d[c] = stack; stack = [];
+          i++;
+        }
+      } else if (c === 28) { stack.push(s16(b, i + 1)); i += 3; }
+      else if (c === 29) { stack.push(r32(b, i + 1) | 0); i += 5; }
+      else if (c === 30) {
+        var s = "", i2 = i + 1;
+        for (;;) {
+          var byte = b[i2++];
+          var hi = byte >> 4, lo = byte & 15;
+          var done = false;
+          [hi, lo].forEach(function (nib) {
+            if (nib === 0xF) { done = true; return; }
+            if (nib === 0xC) s += "-"; // 소수 처리 생략
+            else if (nib <= 9) s += nib;
+            else if (nib === 0xA) s += ".";
+            else if (nib === 0xB) s += "E";
+            else if (nib === 0xE) s += "-";
+          });
+          if (done) break;
+        }
+        stack.push(parseFloat(s) || 0);
+        i = i2;
+      }
+      else if (c >= 32 && c <= 246) { stack.push(c - 139); i++; }
+      else if (c >= 247 && c <= 250) { stack.push((c - 247) * 256 + b[i + 1] + 108); i += 2; }
+      else if (c >= 251 && c <= 254) { stack.push(-(c - 251) * 256 - b[i + 1] - 108); i += 2; }
+      else i++;
+    }
+    return d;
+  }
+  CFFFont.prototype._parse = function () {
+    var b = this.b, base = this.off;
+    if (b[base] !== 1 && b[base] !== 2) throw new Error("not CFF");
+    var hdrSize = b[base + 2];
+    var nameIdx = cffIndex(b, base + hdrSize);
+    var topIdx = cffIndex(b, nameIdx.end);
+    this.topDict = cffDict(b, topIdx.items[0][0], topIdx.items[0][1]);
+    var stringIdx = cffIndex(b, topIdx.end);
+    this.stringIdx = stringIdx;
+    var gsubrIdx = cffIndex(b, stringIdx.end);
+    this.gsubrs = gsubrIdx.items;
+    var csOff = this.topDict[17] ? (this.topDict[17][0] + base) : null;
+    if (csOff == null) throw new Error("no charstrings");
+    var csIdx = cffIndex(b, csOff);
+    this.charStrings = csIdx.items;
+    this.numGlyphs = csIdx.items.length;
+    var fm = this.topDict["127"] || [0.001, 0, 0, 0.001, 0, 0];
+    this.fontMatrix = fm;
+    this.isCID = !!this.topDict["1230"];
+    this.private = null;
+    this.fdArray = null;
+    var self = this;
+    function privateOf(dict, privArr) {
+      if (!privArr || privArr.length < 2) return { dict: null, subrs: [] };
+      var pStart = privArr[1] + base, pSize = privArr[0];
+      var pd = cffDict(b, pStart, pStart + pSize);
+      var subrs = [];
+      if (pd && pd[19]) {
+        try {
+          var sIdx = cffIndex(b, pStart + pd[19][0]);
+          subrs = sIdx.items;
+        } catch (e) { }
+      }
+      return { dict: pd, subrs: subrs };
+    }
+    if (this.isCID) {
+      var fda = this.topDict["1236"];
+      if (fda) {
+        var fdaIdx = cffIndex(b, fda[0] + base);
+        this.fdArray = [];
+        for (var i = 0; i < fdaIdx.items.length; i++) {
+          var fd = cffDict(b, fdaIdx.items[i][0], fdaIdx.items[i][1]);
+          var pv = fd[18];
+          var p = privateOf(fd, pv);
+          this.fdArray.push({ dict: fd, private: p.dict, subrs: p.subrs });
+        }
+      }
+      // FDSelect
+      this.fdSelect = null;
+      var fds = this.topDict["1237"];
+      if (fds && this.fdArray && this.fdArray.length > 1) {
+        var o = fds[0] + base, fmt = b[o], map = new Uint8Array(this.numGlyphs);
+        if (fmt === 0) {
+          for (var g = 0; g < this.numGlyphs; g++) map[g] = b[o + 1 + g];
+        } else if (fmt === 3) {
+          var nr = r16(b, o + 1), p2 = o + 3;
+          for (var r = 0; r < nr; r++) {
+            var first = r16(b, p2), fdv = b[p2 + 2];
+            var nextFirst = (r + 1 < nr) ? r16(b, p2 + 3) : this.numGlyphs;
+            for (var q = first; q < nextFirst && q < this.numGlyphs; q++) map[q] = fdv;
+            p2 += 3;
+          }
+        }
+        this.fdSelect = map;
+      }
+    } else {
+      var pv0 = this.topDict[18];
+      var p0 = privateOf(this.topDict, pv0);
+      this.private = p0.dict;
+      this.subrs = p0.subrs || [];
+    }
+  };
+  function cffBias(n) { return n < 1240 ? 107 : (n < 33900 ? 1131 : 32768); }
+
+  CFFFont.prototype.glyphPath = function (gid) {
+    if (!this._pathCache) this._pathCache = {};
+    if (this._pathCache[gid] !== undefined) return this._pathCache[gid];
+    var path = null;
+    try {
+      var cs = this.charStrings[gid];
+      if (!cs || cs[0] < 0 || cs[1] > this.b.length || cs[0] >= cs[1]) { this._pathCache[gid] = null; return null; }
+      var fd = null;
+      if (this.isCID && this.fdArray) {
+        var fi = this.fdSelect ? (this.fdSelect[gid] || 0) : 0;
+        fd = this.fdArray[fi] || this.fdArray[0];
+      }
+      var fm = this.fontMatrix || [0.001, 0, 0, 0.001, 0, 0];
+      if (fd && fd.dict && fd.dict["127"]) fm = fd.dict["127"];
+      var sc = Math.abs(fm[0]) || 0.001;
+      var subrs = fd ? (fd.subrs || []) : (this.subrs || []);
+      path = new Path2D();
+      this._run(cs[0], cs[1], subrs, this.gsubrs, path, sc);
+      this._pathCache[gid] = path;
+    } catch (e) {
+      this._pathCache[gid] = null;
+      path = null;
+    }
+    return path;
+  };
+  // Type2 charstring 실행
+  CFFFont.prototype._run = function (startPos, endPos, subrs, gsubrs, path, sc) {
+    var b = this.b;
+    var scRef = sc;
+    var subrDepth = 0;
+    var x = 0, y = 0, nStems = 0, haveWidth = false;
+
+    var stack = [];
+    function runCharstring(bytes, s, e, d) {
+      var si = s, en = e;
+      var localStack = stack;
+      while (si < en) {
+        var c = bytes[si];
+        if (c >= 32 || c === 28) {
+          // number
+          if (c === 28) { localStack.push(s16(bytes, si + 1)); si += 3; }
+          else if (c <= 246 && c >= 32) { localStack.push(c - 139); si++; }
+          else if (c >= 247 && c <= 250) { localStack.push((c - 247) * 256 + bytes[si + 1] + 108); si += 2; }
+          else if (c >= 251 && c <= 254) { localStack.push(-(c - 251) * 256 - bytes[si + 1] - 108); si += 2; }
+          else if (c === 255) { localStack.push((r32(bytes, si + 1) | 0) / 65536); si += 5; }
+          else si++;
+          continue;
+        }
+        switch (c) {
+          case 1: case 3: case 18: case 23: {
+            if (!haveWidth && (localStack.length % 2) === 1) { localStack.shift(); haveWidth = true; }
+            nStems += localStack.length >> 1;
+            localStack.length = 0; si++; break;
+          }
+          case 19: case 20: {
+            if (!haveWidth && (localStack.length % 2) === 1) { localStack.shift(); haveWidth = true; }
+            nStems += localStack.length >> 1;
+            var nb = (nStems + 7) >> 3;
+            localStack.length = 0;
+            si += 1 + nb; break;
+          }
+          case 21: { // rmoveto
+            if (localStack.length > 2) { localStack.shift(); haveWidth = true; }
+            var dx = localStack[0] || 0, dy = localStack[1] || 0;
+            x += dx; y += dy;
+            path.moveTo(x * scRef, y * scRef);
+            localStack.length = 0; si++; break;
+          }
+          case 22: { // hmoveto
+            if (localStack.length > 1) { localStack.shift(); haveWidth = true; }
+            x += localStack[0] || 0;
+            path.moveTo(x * scRef, y * scRef);
+            localStack.length = 0; si++; break;
+          }
+          case 4: { // vmoveto
+            if (localStack.length > 1) { localStack.shift(); haveWidth = true; }
+            y += localStack[0] || 0;
+            path.moveTo(x * scRef, y * scRef);
+            localStack.length = 0; si++; break;
+          }
+          case 5: { // rlineto
+            for (var i5 = 0; i5 + 1 < localStack.length; i5 += 2) {
+              x += localStack[i5]; y += localStack[i5 + 1];
+              path.lineTo(x * scRef, y * scRef);
+            }
+            localStack.length = 0; si++; break;
+          }
+          case 6: case 7: { // hlineto / vlineto
+            var horiz = c === 6;
+            for (var i6 = 0; i6 < localStack.length; i6++) {
+              if (horiz) x += localStack[i6]; else y += localStack[i6];
+              path.lineTo(x * scRef, y * scRef);
+              horiz = !horiz;
+            }
+            localStack.length = 0; si++; break;
+          }
+          case 8: { // rrcurveto
+            for (var i8 = 0; i8 + 5 < localStack.length; i8 += 6) {
+              var c1x = x + localStack[i8], c1y = y + localStack[i8 + 1];
+              var c2x = c1x + localStack[i8 + 2], c2y = c1y + localStack[i8 + 3];
+              x = c2x + localStack[i8 + 4]; y = c2y + localStack[i8 + 5];
+              path.bezierCurveTo(c1x * scRef, c1y * scRef, c2x * scRef, c2y * scRef, x * scRef, y * scRef);
+            }
+            localStack.length = 0; si++; break;
+          }
+          case 24: { // rcurveline
+            var i24 = 0;
+            for (; i24 + 5 < localStack.length - 2; i24 += 6) {
+              var a1 = x + localStack[i24], a2 = y + localStack[i24 + 1];
+              var a3 = a1 + localStack[i24 + 2], a4 = a2 + localStack[i24 + 3];
+              x = a3 + localStack[i24 + 4]; y = a4 + localStack[i24 + 5];
+              path.bezierCurveTo(a1 * scRef, a2 * scRef, a3 * scRef, a4 * scRef, x * scRef, y * scRef);
+            }
+            if (i24 + 1 < localStack.length) {
+              x += localStack[i24]; y += localStack[i24 + 1];
+              path.lineTo(x * scRef, y * scRef);
+            }
+            localStack.length = 0; si++; break;
+          }
+          case 25: { // rlinecurve
+            var i25 = 0;
+            for (; i25 + 1 < localStack.length - 6; i25 += 2) {
+              x += localStack[i25]; y += localStack[i25 + 1];
+              path.lineTo(x * scRef, y * scRef);
+            }
+            if (i25 + 5 < localStack.length) {
+              var b1 = x + localStack[i25], b2 = y + localStack[i25 + 1];
+              var b3 = b1 + localStack[i25 + 2], b4 = b2 + localStack[i25 + 3];
+              x = b3 + localStack[i25 + 4]; y = b4 + localStack[i25 + 5];
+              path.bezierCurveTo(b1 * scRef, b2 * scRef, b3 * scRef, b4 * scRef, x * scRef, y * scRef);
+            }
+            localStack.length = 0; si++; break;
+          }
+          case 26: { // vvcurveto
+            var i26 = 0, dxx = 0;
+            if (localStack.length % 4 === 1) { dxx = localStack[0]; i26 = 1; }
+            while (i26 + 3 < localStack.length) {
+              var cc1x = x + dxx, cc1y = y + localStack[i26];
+              var cc2x = cc1x + localStack[i26 + 1], cc2y = cc1y + localStack[i26 + 2];
+              x = cc2x; y = cc2y + localStack[i26 + 3];
+              path.bezierCurveTo(cc1x * scRef, cc1y * scRef, cc2x * scRef, cc2y * scRef, x * scRef, y * scRef);
+              dxx = 0; i26 += 4;
+            }
+            localStack.length = 0; si++; break;
+          }
+          case 27: { // hhcurveto
+            var i27 = 0, dyy = 0;
+            if (localStack.length % 4 === 1) { dyy = localStack[0]; i27 = 1; }
+            while (i27 + 3 < localStack.length) {
+              var dd1x = x + localStack[i27], dd1y = y + dyy;
+              var dd2x = dd1x + localStack[i27 + 1], dd2y = dd1y + localStack[i27 + 2];
+              x = dd2x + localStack[i27 + 3]; y = dd2y;
+              path.bezierCurveTo(dd1x * scRef, dd1y * scRef, dd2x * scRef, dd2y * scRef, x * scRef, y * scRef);
+              dyy = 0; i27 += 4;
+            }
+            localStack.length = 0; si++; break;
+          }
+          case 30: case 31: { // vhcurveto / hvcurveto
+            var horiz = (c === 31);
+            var i30 = 0;
+            while (i30 + 3 < localStack.length) {
+              var remaining = localStack.length - i30;
+              var e1x, e1y, e2x, e2y, e3x, e3y;
+              if (horiz) {
+                var dx1 = localStack[i30], dx2 = localStack[i30 + 1];
+                var dy2 = localStack[i30 + 2], dy3 = localStack[i30 + 3];
+                var dx3 = remaining === 5 ? localStack[i30 + 4] : 0;
+                e1x = x + dx1; e1y = y;
+                e2x = e1x + dx2; e2y = e1y + dy2;
+                e3x = e2x + dx3; e3y = e2y + dy3;
+              } else {
+                var dy1 = localStack[i30], dx2b = localStack[i30 + 1];
+                var dy2b = localStack[i30 + 2], dx3b = localStack[i30 + 3];
+                var dy3b = remaining === 5 ? localStack[i30 + 4] : 0;
+                e1x = x; e1y = y + dy1;
+                e2x = e1x + dx2b; e2y = e1y + dy2b;
+                e3x = e2x + dx3b; e3y = e2y + dy3b;
+              }
+              path.bezierCurveTo(e1x * scRef, e1y * scRef, e2x * scRef, e2y * scRef, e3x * scRef, e3y * scRef);
+              x = e3x; y = e3y;
+              horiz = !horiz;
+              i30 += 4;
+              if (remaining === 5) break;
+            }
+            localStack.length = 0; si++; break;
+          }
+          case 10: case 29: {
+            var idx = localStack.pop();
+            if (idx === undefined) { si++; break; }
+            var arr = (c === 10) ? subrs : gsubrs;
+            var bias = cffBias(arr.length);
+            var real = idx + bias;
+            if (real >= 0 && real < arr.length && subrDepth < 12) {
+              subrDepth++;
+              runCharstring(bytes, arr[real][0], arr[real][1], subrDepth);
+              subrDepth--;
+            }
+            si++; break;
+          }
+          case 11: return;
+          case 14: { // endchar
+            if (localStack.length === 4 || localStack.length === 5) {
+              if (localStack.length === 5) localStack.shift();
+              // seac — 근사 생략
+            }
+            localStack.length = 0; si++;
+            return;
+          }
+          case 12: {
+            var op2 = bytes[si + 1];
+            switch (op2) {
+              case 35: { // flex
+                var f = localStack;
+                var fx1 = x + f[0], fy1 = y + f[1];
+                var fx2 = fx1 + f[2], fy2 = fy1 + f[3];
+                var fx3 = fx2 + f[4], fy3 = fy2 + f[5];
+                var fx4 = fx3 + f[6], fy4 = fy3 + f[7];
+                var fx5 = fx4 + f[8], fy5 = fy4 + f[9];
+                var fx6 = fx5 + f[10], fy6 = fy5 + f[11];
+                path.bezierCurveTo(fx1 * scRef, fy1 * scRef, fx2 * scRef, fy2 * scRef, fx3 * scRef, fy3 * scRef);
+                path.bezierCurveTo(fx4 * scRef, fy4 * scRef, fx5 * scRef, fy5 * scRef, fx6 * scRef, fy6 * scRef);
+                x = fx6; y = fy6;
+                localStack.length = 0; break;
+              }
+              case 34: { // hflex
+                var g = localStack;
+                var hx1 = x + g[0], hy1 = y;
+                var hx2 = hx1 + g[1], hy2 = hy1 + g[2];
+                var hx3 = hx2 + g[3], hy3 = hy2;
+                var hx4 = hx3 + g[4], hy4 = hy3;
+                var hx5 = hx4 + g[5], hy5 = hy4 - g[2];
+                var hx6 = hx5 + g[6], hy6 = hy5;
+                path.bezierCurveTo(hx1 * scRef, hy1 * scRef, hx2 * scRef, hy2 * scRef, hx3 * scRef, hy3 * scRef);
+                path.bezierCurveTo(hx4 * scRef, hy4 * scRef, hx5 * scRef, hy5 * scRef, hx6 * scRef, hy6 * scRef);
+                x = hx6; y = hy6;
+                localStack.length = 0; break;
+              }
+              case 36: { // hflex1
+                var k = localStack;
+                var kx1 = x + k[0], ky1 = y + k[1];
+                var kx2 = kx1 + k[2], ky2 = ky1 + k[3];
+                var kx3 = kx2 + k[4], ky3 = ky2;
+                var kx4 = kx3 + k[5], ky4 = ky3;
+                var kx5 = kx4 + k[6], ky5 = ky4 + k[7];
+                var kx6 = kx5 + k[8], ky6 = ky5 - (k[1] + k[3] + k[7]);
+                path.bezierCurveTo(kx1 * scRef, ky1 * scRef, kx2 * scRef, ky2 * scRef, kx3 * scRef, ky3 * scRef);
+                path.bezierCurveTo(kx4 * scRef, ky4 * scRef, kx5 * scRef, ky5 * scRef, kx6 * scRef, ky6 * scRef);
+                x = kx6; y = ky6;
+                localStack.length = 0; break;
+              }
+              case 37: { // flex1
+                var m2 = localStack;
+                var mx1 = x + m2[0], my1 = y + m2[1];
+                var mx2 = mx1 + m2[2], my2 = my1 + m2[3];
+                var mx3 = mx2 + m2[4], my3 = my2 + m2[5];
+                var mx4 = mx3 + m2[6], my4 = my3 + m2[7];
+                var mx5 = mx4 + m2[8], my5 = my4 + m2[9];
+                var dxs = m2[0] + m2[2] + m2[4] + m2[6] + m2[8];
+                var dys = m2[1] + m2[3] + m2[5] + m2[7] + m2[9];
+                var mx6, my6;
+                if (Math.abs(dxs) > Math.abs(dys)) { mx6 = mx5 + m2[10]; my6 = y; }
+                else { mx6 = x; my6 = my5 + m2[10]; }
+                path.bezierCurveTo(mx1 * scRef, my1 * scRef, mx2 * scRef, my2 * scRef, mx3 * scRef, my3 * scRef);
+                path.bezierCurveTo(mx4 * scRef, my4 * scRef, mx5 * scRef, my5 * scRef, mx6 * scRef, my6 * scRef);
+                x = mx6; y = my6;
+                localStack.length = 0; break;
+              }
+              case 3: { var b3 = localStack.pop(), a3 = localStack.pop(); localStack.push(a3 && b3 ? 1 : 0); break; }
+              case 4: { var b4 = localStack.pop(), a4 = localStack.pop(); localStack.push(a4 || b4 ? 1 : 0); break; }
+              case 5: { var a5 = localStack.pop(); localStack.push(a5 ? 0 : 1); break; }
+              case 9: { var a9 = localStack.pop(); localStack.push(Math.abs(a9)); break; }
+              case 10: { var b10 = localStack.pop(), a10 = localStack.pop(); localStack.push(a10 + b10); break; }
+              case 11: { var b11 = localStack.pop(), a11 = localStack.pop(); localStack.push(a11 - b11); break; }
+              case 12: { var b12 = localStack.pop(), a12 = localStack.pop(); localStack.push(b12 ? a12 / b12 : 0); break; }
+              case 14: { var a14 = localStack.pop(); localStack.push(-a14); break; }
+              case 15: { var b15 = localStack.pop(), a15 = localStack.pop(); localStack.push(a15 === b15 ? 1 : 0); break; }
+              case 18: { localStack.pop(); break; }
+              case 20: { var i20 = localStack.pop(), v20 = localStack.pop(); stack[i20] = v20; break; }
+              case 21: { var i21 = localStack.pop(); localStack.push(stack[i21] || 0); break; }
+              case 22: { var v22 = localStack.pop(), v21 = localStack.pop(), s22 = localStack.pop(); localStack.push(s22 <= v21 ? v22 : v22); break; }
+              case 24: { var b24 = localStack.pop(), a24 = localStack.pop(); localStack.push(a24 * b24); break; }
+              case 27: { var a27 = localStack.pop(); localStack.push(a27); localStack.push(a27); break; }
+              case 28: { var x28 = localStack.pop(), y28 = localStack.pop(); localStack.push(x28); localStack.push(y28); break; }
+              case 29: { var i29 = localStack.pop(); localStack.push(localStack[localStack.length - 1 - i29] || 0); break; }
+              case 30: { var j30 = localStack.pop(), n30 = localStack.pop(); var arr30 = localStack.splice(localStack.length - n30, n30); if (arr30.length) localStack.push.apply(localStack, arr30.slice(-j30).concat(arr30.slice(0, -j30))); break; }
+              default: break;
+            }
+            si += 2; break;
+          }
+          default: si++; break;
+        }
+      }
+    }
+    runCharstring(b, startPos, endPos);
+    return path;
+  };
+
+  /* ------------------------------------------------------------ PDF 폰트 */
+  var STANDARD_14 = {
+    "Helvetica": "sans-serif", "Helvetica-Bold": "sans-serif", "Helvetica-Oblique": "sans-serif",
+    "Times-Roman": "serif", "Times-Bold": "serif", "Times-Italic": "serif", "Courier": "monospace",
+    "Arial": "sans-serif", "ArialMT": "sans-serif"
+  };
+
+  function PDFFont(doc, dict) {
+    this.doc = doc;
+    this.dict = dict;
+    this.subtype = doc.name(dict.Subtype) || "/Type1";
+    this.baseFont = (doc.name(dict.BaseFont) || "").slice(1);
+    this.type0 = this.subtype === "/Type0";
+    this.type3 = this.subtype === "/Type3";
+    this.widths = null;
+    this.widthScale = 0.001;
+    this.sizeMultiplier = 1;
+    this.embedded = null;      // {kind:'ttf'|'cff', font:obj}
+    this.ttf = null;
+    this.cff = null;
+    this.encoding = null;
+    this.cidToGid = null;
+    this.cmapRanges = null;
+    this.codeByteLen = 1;
+    this.toUnicodeMap = null;
+    this.vertical = false;
+  }
+  PDFFont.prototype.init = async function () {
+    var doc = this.doc, d = this.dict;
+    if (this.type3) return this._initType3();
+    var desc = null, descendant = null;
+    if (this.type0) {
+      var df = doc.resolve(d.DescendantFonts);
+      if (Array.isArray(df) && df.length) descendant = doc.resolve(df[0]);
+      if (!descendant) throw new Error("no descendant");
+      this.descendant = descendant;
+      desc = doc.resolve(descendant.FontDescriptor);
+      var enc = doc.resolve(d.Encoding);
+      if (typeof enc === "string") {
+        this.cmapName = enc.slice(1);
+        this.vertical = /-V$/.test(enc.slice(1));
+        this.codeByteLen = 2;
+      } else if (enc && typeof enc === 'object') {
+        this.cmapName = (doc.name(enc.CMapName) || "/Identity-H").slice(1);
+        this.cmapRanges = await this._parseCMapStream(doc, enc);
+        this.codeByteLen = this.cmapRanges && this.cmapRanges.maxLen || 2;
+      } else {
+        this.cmapName = "Identity-H"; this.codeByteLen = 2;
+      }
+      if (this.cmapName && this.cmapName.indexOf("Identity") === 0) { this.cmapRanges = null; this.codeByteLen = 2; }
+      // W 배열
+      this.widths = this._parseW(doc.resolve(descendant.W), doc.num(descendant.DW, 1000));
+      this.widthScale = 0.001;
+      // CIDToGIDMap
+      var c2g = descendant.CIDToGIDMap;
+      var c2gv = doc.resolve(c2g);
+      if (c2gv === "/Identity" || c2gv === undefined) this.cidToGid = null;
+      else if (c2g && c2g.r !== undefined) {
+        var st = await doc.stream(c2g.r);
+        if (st && st.length) {
+          this.cidToGid = new Uint16Array(st.length >> 1);
+          for (var i = 0; i < this.cidToGid.length; i++) this.cidToGid[i] = (st[i * 2] << 8) | st[i * 2 + 1];
+        }
+      }
+      if (desc) await this._loadFontFile(desc);
+      return;
+    }
+    // simple font
+    desc = doc.resolve(d.FontDescriptor);
+    this.firstChar = doc.num(d.FirstChar, 0);
+    var wa = doc.resolve(d.Widths);
+    this.widthsRaw = Array.isArray(wa) ? wa.map(function (v) { return doc.num(v, 0); }) : null;
+    this.missingWidth = desc ? doc.num(desc.MissingWidth, 0) : 0;
+    // Encoding
+    this.hasEncoding = d.Encoding !== undefined;
+    this.encoding = this._buildEncoding();
+    this.embedded = null;
+    if (desc) await this._loadFontFile(desc);
+    this.flags = desc ? doc.num(desc.Flags, 0) : 0;
+    this.fontWeight = (this.flags & 0x40000) ? 700 : 400; // ForceBold
+    this.italic = !!(this.flags & 0x40);
+    this.serif = !!(this.flags & 2);
+    this.fixedPitch = !!(this.flags & 1);
+    this.symbolic = !!(this.flags & 4);
+    this.nonEmbeddedName = this.baseFont.replace(/^[A-Z]{6}\+/, "");
+    // 폴백: 임베디드 없으면 표준 폰트 이름으로
+    return;
+  };
+  PDFFont.prototype._initType3 = function () {
+    var doc = this.doc, d = this.dict;
+    var fm = doc.resolve(d.FontMatrix) || [0.001, 0, 0, 0.001, 0, 0];
+    this.fontMatrix = fm;
+    this.charProcs = doc.resolve(d.CharProcs);
+    this.resources = doc.resolve(d.Resources);
+    this.firstChar = doc.num(d.FirstChar, 0);
+    var wa = doc.resolve(d.Widths);
+    this.widthsRaw = Array.isArray(wa) ? wa.map(function (v) { return doc.num(v, 0); }) : null;
+    this.encoding = this._buildEncoding();
+    this.widthScale = Math.abs(doc.num(fm[0], 0.001)) || 0.001;
+  };
+  PDFFont.prototype._parseW = function (w, dw) {
+    var doc = this.doc;
+    var map = { def: dw };
+    if (Array.isArray(w)) {
+      var i = 0;
+      while (i < w.length) {
+        var c = doc.num(w[i], 0);
+        var next = doc.resolve(w[i + 1]);
+        if (Array.isArray(next)) {
+          for (var k = 0; k < next.length; k++) map[c + k] = doc.num(next[k], dw);
+          i += 2;
+        } else {
+          var c2 = doc.num(w[i + 1], c), wv = doc.num(w[i + 2], dw);
+          if (c2 - c < 70000) for (var j = c; j <= c2; j++) map[j] = wv;
+          i += 3;
+        }
+      }
+    }
+    return map;
+  };
+  PDFFont.prototype._buildEncoding = function () {
+    var doc = this.doc, d = this.dict;
+    var enc = doc.resolve(d.Encoding);
+    var baseName = "/StandardEncoding", diffList = null;
+    if (typeof enc === "string") baseName = enc;
+    else if (enc && typeof enc === 'object') {
+      var bn = doc.name(enc.BaseEncoding);
+      if (bn) baseName = bn;
+      var diffs = doc.resolve(enc.Differences);
+      if (Array.isArray(diffs)) diffList = diffs;
+    }
+    var table = baseEncodingTable(baseName);
+    if (diffList) {
+      this._nameByCode = {};
+      var code = 0;
+      for (var i = 0; i < diffList.length; i++) {
+        var v = doc.resolve(diffList[i]);
+        if (typeof v === 'number') code = v;
+        else if (typeof v === 'string' && v.charAt(0) === '/') {
+          table[code] = glyphNameToUnicode(v.slice(1));
+          this._nameByCode[code] = v.slice(1);
+          code++;
+        }
+      }
+    }
+    return table;
+  };
+
+  PDFFont.prototype._loadFontFile = async function (desc) {
+    var doc = this.doc;
+    var ref = desc.FontFile2 || desc.FontFile3 || desc.FontFile;
+    if (!ref || ref.r === undefined) return;
+    var bytes = await doc.stream(ref.r);
+    if (!bytes || !bytes.length || bytes.dct) return;
+    var subtype = null;
+    if (desc.FontFile3) {
+      var d3 = doc.resolve(desc.FontFile3);
+      subtype = doc.name(d3 && d3.Subtype);
+    }
+    if (desc.FontFile2 || subtype === "/OpenType") {
+      var tag = latin1(bytes.subarray(0, 4));
+      if (tag === "OTTO" || tag === "true" || tag === "ttcf" || (bytes[0] === 0 && bytes[1] === 1 && bytes[2] === 0 && bytes[3] === 0)) {
+        var ot = new TrueTypeFont(bytes);
+        if (ot.valid && ot.loca) { this.ttf = ot; this.embedded = 'ttf'; return; }
+        if (ot.valid && ot.hasCFF) {
+          try { var c0 = new CFFFont(bytes, ot.hasCFF.off); if (c0.valid) { this.cff = c0; this.embedded = 'cff'; return; } } catch (e) { }
+        }
+      }
+    }
+    if (bytes[0] === 1) { // raw CFF (Type1C · CIDFontType0C)
+      try {
+        var c = new CFFFont(bytes, 0);
+        if (c.valid && c.charStrings && c.charStrings.length) { this.cff = c; this.embedded = 'cff'; return; }
+      } catch (e) { }
+    }
+    var t2 = new TrueTypeFont(bytes);
+    if (t2.valid && t2.loca) { this.ttf = t2; this.embedded = 'ttf'; return; }
+  };
+
+  PDFFont.prototype._parseCMapStream = async function (doc, encDict) {
+    if (!encDict || encDict.r === undefined) return null;
+    var data = await doc.stream(encDict.r);
+    if (!data || !data.length) return null;
+    var txt = latin1(data);
+    var ranges = [];
+    var maxLen = 0;
+    function hexVal(t) {
+      if (!t) return null;
+      t = t.replace(/[<>\[\]]/g, '');
+      if (!/^[0-9A-Fa-f]+$/.test(t)) return null;
+      return parseInt(t, 16);
+    }
+    var re = /begincidrange([\s\S]*?)endcidrange/g, m;
+    while ((m = re.exec(txt)) !== null) {
+      var toks = m[1].trim().split(/\s+/);
+      for (var i = 0; i + 2 < toks.length; i += 3) {
+        var lo = hexVal(toks[i]), hi = hexVal(toks[i + 1]), dst = hexVal(toks[i + 2]);
+        if (lo === null || hi === null || dst === null) continue;
+        ranges.push([lo, hi, dst]);
+      }
+    }
+    var re2 = /begincidchar([\s\S]*?)endcidchar/g;
+    while ((m = re2.exec(txt)) !== null) {
+      var toks2 = m[1].trim().split(/\s+/);
+      for (var j = 0; j + 1 < toks2.length; j += 2) {
+        var src = hexVal(toks2[j]), dstv = hexVal(toks2[j + 1]);
+        if (src === null || dstv === null) continue;
+        ranges.push([src, src, dstv]);
+      }
+    }
+    // codespacerange 로 코드 바이트 길이 추정
+    var cs = /begincodespacerange([\s\S]*?)endcodespacerange/.exec(txt);
+    if (cs) {
+      var hexes = cs[1].match(/<([0-9A-Fa-f]+)>/g) || [];
+      for (var k = 0; k < hexes.length; k++) {
+        var l = (hexes[k].length - 2) / 2;
+        if (l > maxLen) maxLen = l;
+      }
+    }
+    return { ranges: ranges, maxLen: maxLen || 2 };
+  };
+
+  PDFFont.prototype._cmapCid = function (code) {
+    if (!this.cmapRanges || !this.cmapRanges.ranges) return code;
+    var rs = this.cmapRanges.ranges;
+    for (var i = 0; i < rs.length; i++) {
+      if (code >= rs[i][0] && code <= rs[i][1]) return rs[i][2] + (code - rs[i][0]);
+    }
+    return 0;
+  };
+
+  // 문자열 바이트 → [{code, gid, w}]
+  PDFFont.prototype.decode = function (bytes) {
+    var out = [];
+    if (this.type0) {
+      var len = this.codeByteLen || 2;
+      if (this.cmapRanges && this.cmapRanges.maxLen === 1) len = 1;
+      for (var i = 0; i + len - 1 < bytes.length; i += len) {
+        var code = 0;
+        for (var k = 0; k < len; k++) code = (code << 8) | bytes[i + k];
+        var cid = this._cmapCid(code);
+        var gid = cid;
+        if (this.cidToGid) gid = this.cidToGid[cid] !== undefined ? this.cidToGid[cid] : cid;
+        var w = this.widths && this.widths[cid] !== undefined ? this.widths[cid] : (this.widths ? this.widths.def : 1000);
+        out.push({ code: code, cid: cid, gid: gid, w: w });
+      }
+      return out;
+    }
+    for (var j = 0; j < bytes.length; j++) {
+      var c = bytes[j];
+      var w2 = 0;
+      if (this.widthsRaw && c >= this.firstChar && (c - this.firstChar) < this.widthsRaw.length) {
+        w2 = this.widthsRaw[c - this.firstChar];
+      } else if (this.widthsRaw) {
+        w2 = this.missingWidth || (this.widthsRaw[0] || 500);
+      } else {
+        w2 = this._measure(c);
+      }
+      out.push({ code: c, gid: this._gidForCode(c), w: w2, uni: this.encoding ? this.encoding[c] : null });
+    }
+    return out;
+  };
+  PDFFont.prototype._measure = function (code) {
+    if (this.widthsRaw) return 0;
+    if (!this._mcache) this._mcache = {};
+    if (this._mcache[code] !== undefined) return this._mcache[code];
+    var uni = this.encoding ? this.encoding[code] : code;
+    var w = 500;
+    if (uni !== null && uni !== undefined) {
+      var chr = String.fromCharCode(uni);
+      try {
+        var ctx = PDFFont._mctx;
+        if (!ctx) {
+          var cv = (typeof document !== "undefined") ? document.createElement("canvas") : null;
+          ctx = cv ? cv.getContext("2d") : null;
+          PDFFont._mctx = ctx;
+        }
+        if (ctx) {
+          ctx.font = this.cssStyle() + " " + this.cssWeight() + " 1000px " + this.cssFamily();
+          w = ctx.measureText(chr).width || 500;
+        }
+      } catch (e) { }
+    }
+    this._mcache[code] = w;
+    return w;
+  };
+  PDFFont.prototype._approxWidth = function (code) { return this._measure(code); };
+  PDFFont.prototype._gidForCode = function (code) {
+    if (this.embedded === 'ttf') {
+      var t = this.ttf;
+      var nm = this._nameByCode && this._nameByCode[code];
+      if (nm) {
+        var byName = t.gidForName(nm);
+        if (byName) return byName;
+      }
+      // /Encoding 이 없으면 폰트 내장 cmap 의 코드값을 그대로 쓴다
+      if (!this.hasEncoding && t.cmap) {
+        var g0 = t.gidForUnicode(code);
+        if (g0) return g0;
+      }
+      var uni = this.encoding ? this.encoding[code] : null;
+      if (uni !== null && uni !== undefined && t.cmap) {
+        var g = t.gidForUnicode(uni);
+        if (g) return g;
+      }
+      if (t.cmap) {
+        var g2 = t.gidForUnicode(code);
+        if (g2) return g2;
+      }
+      return code;
+    }
+    if (this.embedded === 'cff') {
+      if (this.cff && this.cff.isCID) return this._cmapCid ? this._cmapCid(code) : code;
+      if (this.cff && this.cff.encodingByCode && this.cff.encodingByCode[code] !== undefined) return this.cff.encodingByCode[code];
+      return code;
+    }
+    return code;
+  };
+  PDFFont.prototype.glyphPath = function (gid) {
+    if (this.embedded === 'ttf' && this.ttf) return this.ttf.glyphPath(gid);
+    if (this.embedded === 'cff' && this.cff) return this.cff.glyphPath(gid);
+    return null;
+  };
+  PDFFont.prototype.canOutline = function () {
+    return (this.embedded === 'ttf' && this.ttf) || (this.embedded === 'cff' && this.cff);
+  };
+  PDFFont.prototype.cssFamily = function () {
+    var nm = (this.baseFont || "").replace(/^[A-Z]{6}\+/, "");
+    if (/courier|mono/i.test(nm) || this.fixedPitch) return '"Courier New", Courier, "Liberation Mono", monospace';
+    if (/times|serif|georgia|garamond|minion|myungjo|batang|serif/i.test(nm) || this.serif) return '"Times New Roman", Times, "Liberation Serif", serif';
+    if (/symbol/i.test(nm)) return '"Times New Roman", serif';
+    return 'Helvetica, Arial, "Liberation Sans", "Malgun Gothic", sans-serif';
+  };
+  PDFFont.prototype.cssWeight = function () {
+    return /bold|black|heavy/i.test(this.baseFont) || this.fontWeight >= 700 ? '700' : '400';
+  };
+  PDFFont.prototype.cssStyle = function () {
+    return /italic|oblique/i.test(this.baseFont) || this.italic ? 'italic' : 'normal';
+  };
+
+  PDFR.FontTables = { winAnsi: WIN_ANSI_HIGH, macRoman: MAC_ROMAN_HIGH, glyph: GLYPHS };
+  PDFR.TrueTypeFont = TrueTypeFont;
+  PDFR.CFFFont = CFFFont;
+  PDFR.PDFFont = PDFFont;
+  PDFR.glyphNameToUnicode = glyphNameToUnicode;
+})(PDFR);
+
+/* ==========================================================================
+   Part 3 : 콘텐츠 스트림 해석 + 캔버스 렌더러
+   ========================================================================== */
+(function (PDFR) {
+  "use strict";
+  var latin1 = PDFR.bytes.latin1;
+  var Parser = PDFR.Parser;
+
+  /* ------------------------------------------------------------ 행렬 유틸 */
+  function mmul(m1, m2) {
+    return [
+      m1[0] * m2[0] + m1[1] * m2[2],
+      m1[0] * m2[1] + m1[1] * m2[3],
+      m1[2] * m2[0] + m1[3] * m2[2],
+      m1[2] * m2[1] + m1[3] * m2[3],
+      m1[4] * m2[0] + m1[5] * m2[2] + m2[4],
+      m1[4] * m2[1] + m1[5] * m2[3] + m2[5]
+    ];
+  }
+  function mapply(m, x, y) { return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]; }
+  function mscale(m) { return Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) || 1; }
+
+  /* ------------------------------------------------------------- 색 공간 */
+  function cmyk2rgb(c, m, y, k) {
+    return [(1 - Math.min(1, c + k)), (1 - Math.min(1, m + k)), (1 - Math.min(1, y + k))];
+  }
+  function cssColor(c) {
+    var r = Math.round(Math.max(0, Math.min(1, c[0])) * 255);
+    var g = Math.round(Math.max(0, Math.min(1, c[1])) * 255);
+    var b = Math.round(Math.max(0, Math.min(1, c[2])) * 255);
+    return "rgb(" + r + "," + g + "," + b + ")";
+  }
+
+  /* ---------------------------------------------------------- 그래픽 상태 */
+  function GState() {
+    this.ctm = [1, 0, 0, 1, 0, 0];
+    this.lineWidth = 1; this.lineCap = 0; this.lineJoin = 0; this.miterLimit = 10;
+    this.dashArray = null; this.dashPhase = 0;
+    this.fillColor = [0, 0, 0]; this.strokeColor = [0, 0, 0];
+    this.fillCS = { t: "gray", n: 1 }; this.strokeCS = { t: "gray", n: 1 };
+    this.fillPattern = null; this.strokePattern = null;
+    this.alphaFill = 1; this.alphaStroke = 1; this.blend = "source-over";
+    this.fontName = null; this.fontSize = 12; this.charSpace = 0; this.wordSpace = 0;
+    this.hscale = 1; this.leading = 0; this.rise = 0; this.renderMode = 0;
+    this.tm = [1, 0, 0, 1, 0, 0]; this.tlm = [1, 0, 0, 1, 0, 0];
+  }
+  GState.prototype.clone = function () {
+    var g = new GState();
+    for (var k in this) if (this.hasOwnProperty(k)) g[k] = this[k];
+    g.ctm = this.ctm.slice();
+    g.fillColor = this.fillColor.slice();
+    g.strokeColor = this.strokeColor.slice();
+    g.tm = this.tm.slice();
+    g.tlm = this.tlm.slice();
+    g.fillCS = this.fillCS; g.strokeCS = this.strokeCS;
+    g.dashArray = this.dashArray ? this.dashArray.slice() : null;
+    return g;
+  };
+
+  /* --------------------------------------------------------------- 렌더러 */
+  function Renderer(doc) {
+    this.doc = doc;
+    this.fontCache = {};
+    this.gsCache = {};
+  }
+  function keyName(name) {
+    return (name && name.charAt(0) === "/") ? name.slice(1) : name;
+  }
+  Renderer.prototype.getFont = async function (resChain, name) {
+    name = keyName(name);
+    for (var i = 0; i < resChain.length; i++) {
+      var res = resChain[i];
+      var fd = res.Font ? this.doc.resolve(res.Font) : null;
+      if (fd && fd[name] !== undefined) {
+        var key = name + "|" + (fd[name].r !== undefined ? "r" + fd[name].r : JSON.stringify(fd[name]).slice(0, 40));
+        if (this.fontCache[key]) return this.fontCache[key];
+        var dict = this.doc.resolve(fd[name]);
+        if (!dict) continue;
+        var f = new PDFR.PDFFont(this.doc, dict);
+        try { await f.init(); } catch (e) { }
+        this.fontCache[key] = f;
+        return f;
+      }
+    }
+    return null;
+  };
+  Renderer.prototype.getXObject = function (resChain, name) {
+    name = keyName(name);
+    for (var i = 0; i < resChain.length; i++) {
+      var xo = this.doc.resolve(resChain[i].XObject);
+      if (xo && xo[name] !== undefined) return xo[name];
+    }
+    return null;
+  };
+  Renderer.prototype.getExtGState = function (resChain, name) {
+    name = keyName(name);
+    for (var i = 0; i < resChain.length; i++) {
+      var g = this.doc.resolve(resChain[i].ExtGState);
+      if (g && g[name] !== undefined) return this.doc.resolve(g[name]);
+    }
+    return null;
+  };
+  Renderer.prototype.getColorSpace = function (resChain, name) {
+    name = keyName(name);
+    for (var i = 0; i < resChain.length; i++) {
+      var cs = this.doc.resolve(resChain[i].ColorSpace);
+      if (cs && cs[name] !== undefined) return cs[name];
+    }
+    return null;
+  };
+  Renderer.prototype.getPattern = function (resChain, name) {
+    name = keyName(name);
+    for (var i = 0; i < resChain.length; i++) {
+      var p = this.doc.resolve(resChain[i].Pattern);
+      if (p && p[name] !== undefined) return p[name];
+    }
+    return null;
+  };
+  Renderer.prototype.getShading = function (resChain, name) {
+    name = keyName(name);
+    for (var i = 0; i < resChain.length; i++) {
+      var p = this.doc.resolve(resChain[i].Shading);
+      if (p && p[name] !== undefined) return p[name];
+    }
+    return null;
+  };
+
+  /* 색 공간 해석 → {t:'gray'|'rgb'|'cmyk'|'indexed', n, base, lookup, hival} */
+  Renderer.prototype.parseCS = async function (resChain, v, depth) {
+    var doc = this.doc;
+    depth = depth || 0;
+    if (depth > 4) return { t: "rgb", n: 3 };
+    v = doc.resolve(v);
+    if (typeof v === "string") {
+      var nm = v.slice(1);
+      if (nm === "DeviceGray" || nm === "G" || nm === "CalGray") return { t: "gray", n: 1 };
+      if (nm === "DeviceRGB" || nm === "RGB" || nm === "CalRGB") return { t: "rgb", n: 3 };
+      if (nm === "DeviceCMYK" || nm === "CMYK") return { t: "cmyk", n: 4 };
+      if (nm === "Pattern") return { t: "pattern", n: 0 };
+      if (nm === "Indexed") return { t: "rgb", n: 3 };
+      var named = this.getColorSpace(resChain, v);
+      if (named !== null && named !== v) return this.parseCS(resChain, named, depth + 1);
+      return { t: "rgb", n: 3 };
+    }
+    if (Array.isArray(v)) {
+      var kind = doc.name(v[0]);
+      if (kind === "/ICCBased") {
+        var st = doc.resolve(v[1]);
+        var n = st ? doc.num(st.N, 3) : 3;
+        return n === 1 ? { t: "gray", n: 1 } : (n === 4 ? { t: "cmyk", n: 4 } : { t: "rgb", n: 3 });
+      }
+      if (kind === "/Indexed" || kind === "/I") {
+        var base = await this.parseCS(resChain, v[1], depth + 1);
+        var hival = doc.num(v[2], 255);
+        var lookupData = null;
+        var lv = doc.resolve(v[3]);
+        if (lv && lv.r === undefined && lv.length !== undefined) lookupData = lv;
+        else if (v[3] && v[3].r !== undefined) lookupData = await doc.stream(v[3].r);
+        return { t: "indexed", n: 1, base: base, hival: hival, lookup: lookupData };
+      }
+      if (kind === "/Separation") {
+        return { t: "sep", n: 1, base: await this.parseCS(resChain, v[2], depth + 1), fn: doc.resolve(v[3]) };
+      }
+      if (kind === "/DeviceN") {
+        var names = doc.resolve(v[1]) || [];
+        return { t: "devicen", n: names.length || 4, names: names };
+      }
+      if (kind === "/CalRGB") return { t: "rgb", n: 3 };
+      if (kind === "/CalGray") return { t: "gray", n: 1 };
+      if (kind === "/Pattern") return { t: "pattern", n: 0 };
+      return { t: "rgb", n: 3 };
+    }
+    return { t: "rgb", n: 3 };
+  };
+
+  // 색 공간 + 성분값 → rgb [0..1]
+  Renderer.prototype.colorToRGB = function (cs, comps) {
+    if (!cs) return [0, 0, 0];
+    if (cs.t === "gray") { var g = comps[0] === undefined ? 0 : comps[0]; return [g, g, g]; }
+    if (cs.t === "rgb") return [comps[0] || 0, comps[1] || 0, comps[2] || 0];
+    if (cs.t === "cmyk") return cmyk2rgb(comps[0] || 0, comps[1] || 0, comps[2] || 0, comps[3] || 0);
+    if (cs.t === "indexed") {
+      var idx = Math.max(0, Math.min(cs.hival, Math.round(comps[0] || 0)));
+      var bn = cs.base ? cs.base.n : 3;
+      var off = idx * bn;
+      var out = [];
+      if (cs.lookup) {
+        for (var i = 0; i < bn; i++) out.push((cs.lookup[off + i] || 0) / 255);
+      } else out = [0, 0, 0];
+      if (cs.base && cs.base.t === "cmyk") return cmyk2rgb(out[0] || 0, out[1] || 0, out[2] || 0, out[3] || 0);
+      if (bn === 1) return [out[0] || 0, out[0] || 0, out[0] || 0];
+      return [out[0] || 0, out[1] || 0, out[2] || 0];
+    }
+    if (cs.t === "sep") {
+      var t = comps[0] === undefined ? 0 : comps[0];
+      var res = this.evalFunction(cs.fn, [t]);
+      if (res && res.length >= 3) return [res[0], res[1], res[2]];
+      if (res && res.length === 1) return [res[0], res[0], res[0]];
+      return [1 - t, 1 - t, 1 - t];
+    }
+    if (cs.t === "devicen") {
+      var nn = cs.n || 1, sum = 0;
+      for (var k = 0; k < nn; k++) sum += 1 - (comps[k] || 0);
+      var v = 1 - sum / nn;
+      return [v, v, v];
+    }
+    return [0, 0, 0];
+  };
+
+  /* PDF 함수 평가 (type 0 샘플 · type 2 지수보간 · type 3 스티칭 · type 4 계산) */
+  Renderer.prototype.evalFunction = function (fn, args) {
+    var doc = this.doc;
+    fn = doc.resolve(fn);
+    if (!fn) return null;
+    if (Array.isArray(fn)) { // 스티칭 배열처럼 여러 함수를 이어붙임
+      var outs = null;
+      for (var i = 0; i < fn.length; i++) outs = this.evalFunction(fn[i], args);
+      return outs;
+    }
+    if (typeof fn !== 'object') return null;
+    var t = doc.num(fn.FunctionType, 2);
+    var domain = (doc.resolve(fn.Domain) || []).map(function (x) { return doc.num(x, 0); });
+    var range = (doc.resolve(fn.Range) || []).map(function (x) { return doc.num(x, 0); });
+    function clampDomain(x, i) {
+      if (domain.length >= i * 2 + 2) {
+        var lo = domain[i * 2], hi = domain[i * 2 + 1];
+        if (x < lo) x = lo; if (x > hi) x = hi;
+        if (hi !== lo) x = (x - lo) / (hi - lo);
+        else x = 0;
+      }
+      return x;
+    }
+    if (t === 2) {
+      var n = doc.num(fn.N, 1);
+      var c0 = (doc.resolve(fn.C0) || [0]).map(function (x) { return doc.num(x, 0); });
+      var c1 = (doc.resolve(fn.C1) || [1]).map(function (x) { return doc.num(x, 0); });
+      var x0 = clampDomain(args[0] === undefined ? 0 : args[0], 0);
+      var res = [];
+      for (var k = 0; k < Math.max(c0.length, c1.length); k++) {
+        var a = c0[k] === undefined ? 0 : c0[k], b = c1[k] === undefined ? 1 : c1[k];
+        res.push(a + (b - a) * Math.pow(x0, n));
+      }
+      return res;
+    }
+    if (t === 3) {
+      var funcs = doc.resolve(fn.Functions) || [];
+      var bounds = (doc.resolve(fn.Bounds) || []).map(function (x) { return doc.num(x, 0); });
+      var enc = (doc.resolve(fn.Encode) || []).map(function (x) { return doc.num(x, 0); });
+      var xv = args[0] === undefined ? 0 : args[0];
+      var idx = 0;
+      while (idx < bounds.length && xv > bounds[idx]) idx++;
+      if (idx >= funcs.length) idx = funcs.length - 1;
+      var lo = idx === 0 ? (domain.length >= 2 ? domain[0] : 0) : bounds[idx - 1];
+      var hi = idx === bounds.length ? (domain.length >= 2 ? domain[1] : 1) : bounds[idx];
+      var e0 = enc.length > idx * 2 ? enc[idx * 2] : 0, e1 = enc.length > idx * 2 + 1 ? enc[idx * 2 + 1] : 1;
+      var sub = hi === lo ? 0 : (xv - lo) / (hi - lo);
+      var subArgs = args.slice(1);
+      return this.evalFunction(funcs[idx], [(e0 + (e1 - e0) * sub)].concat(subArgs));
+    }
+    if (t === 0) {
+      var size = (doc.resolve(fn.Size) || [1]).map(function (x) { return doc.num(x, 1); });
+      var bits = doc.num(fn.BitsPerSample, 8);
+      var order = doc.num(fn.Order, 1);
+      var enc0 = (doc.resolve(fn.Encode) || []).map(function (x) { return doc.num(x, 0); });
+      var dec = (doc.resolve(fn.Decode) || []).map(function (x) { return doc.num(x, 0); });
+      var data = fn.__data;
+      if (!data) return null;
+      var nOut = dec.length ? Math.round(dec.length / 2) : (range.length || 1);
+      var nIn = Math.max(1, Math.round(size.length / nOut));
+      var idxs = [];
+      for (var d = 0; d < nIn; d++) {
+        var xin = clampDomain(args[d] === undefined ? 0 : args[d], d);
+        var e0b = enc0.length > d * 2 ? enc0[d * 2] : 0, e1b = enc0.length > d * 2 + 1 ? enc0[d * 2 + 1] : 1;
+        var pos = e0b + (e1b - e0b) * xin;
+        var si = Math.floor(pos);
+        if (si >= size[d]) si = size[d] - 1;
+        if (si < 0) si = 0;
+        idxs.push(si);
+      }
+      var linear = 0, stride = 1;
+      for (var dd = nIn - 1; dd >= 0; dd--) { linear += idxs[dd] * stride; stride *= size[dd]; }
+      var out = [];
+      var maxv = Math.pow(2, bits) - 1;
+      for (var o = 0; o < nOut; o++) {
+        var val = this._sampleBits(data, linear * nOut + o, bits);
+        var v01 = maxv ? val / maxv : 0;
+        var dlo = dec.length > o * 2 ? dec[o * 2] : 0, dhi = dec.length > o * 2 + 1 ? dec[o * 2 + 1] : 1;
+        out.push(dlo + (dhi - dlo) * v01);
+      }
+      return out;
+    }
+    return null;
+  };
+  Renderer.prototype.prepareFunction = async function (v) {
+    var doc = this.doc;
+    if (!v) return;
+    if (Array.isArray(v)) {
+      for (var i = 0; i < v.length; i++) await this.prepareFunction(v[i]);
+      return;
+    }
+    var dict = null, data = null;
+    if (v.r !== undefined) {
+      dict = doc.resolve(v);
+      if (!dict || dict.__prepared) return;
+      dict.__prepared = true;
+      data = await doc.stream(v.r);
+    } else if (typeof v === "object") {
+      dict = v;
+      if (dict.__prepared) return;
+      dict.__prepared = true;
+    } else return;
+    var t = doc.num(dict.FunctionType, 2);
+    if (t === 0) {
+      if (data && data.length) dict.__data = data;
+    } else if (t === 3) {
+      var fns = doc.resolve(dict.Functions);
+      if (Array.isArray(fns)) for (var k = 0; k < fns.length; k++) await this.prepareFunction(fns[k]);
+    }
+  };
+  Renderer.prototype._sampleBits = function (data, index, bits) {
+    if (bits === 8) return data[index] || 0;
+    if (bits === 16) return ((data[index * 2] || 0) << 8) | (data[index * 2 + 1] || 0);
+    if (bits === 1) { var b = data[index >> 3] || 0; return (b >> (7 - (index & 7))) & 1; }
+    var perByte = 8 / bits;
+    var byte = data[Math.floor(index / perByte)] || 0;
+    var shift = 8 - bits * ((index % perByte) + 1);
+    return (byte >> shift) & ((1 << bits) - 1);
+  };
+
+  /* -------------------------------------------------------------- 페이지 */
+  Renderer.prototype.renderPage = async function (pageIndex, canvas, scale, opts) {
+    opts = opts || {};
+    var doc = this.doc;
+    var pages = doc.buildPages();
+    var page = pages[pageIndex];
+    if (!page) throw new Error("page not found: " + pageIndex);
+    var box = doc.pageBox(page);
+    var rot = box.rotate;
+    var w = box.w, h = box.h;
+    var swap = rot === 90 || rot === 270;
+    var pxW = Math.max(1, Math.round((swap ? h : w) * scale));
+    var pxH = Math.max(1, Math.round((swap ? w : h) * scale));
+    canvas.width = pxW;
+    canvas.height = pxH;
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, pxW, pxH);
+    if (opts.noBackground !== true) {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, pxW, pxH);
+    }
+    // PDF 좌표(y-up) → 캔버스(y-down)
+    var base;
+    if (rot === 0) base = [scale, 0, 0, -scale, -box.x0 * scale, box.y1 * scale];
+    else if (rot === 90) base = [0, scale, scale, 0, -box.y0 * scale, -box.x0 * scale];
+    else if (rot === 180) base = [-scale, 0, 0, scale, box.x1 * scale, -box.y0 * scale];
+    else base = [0, -scale, -scale, 0, box.y1 * scale, box.x1 * scale];
+    // x0/y1 정규화 (회전별 세부 조정)
+    var gs = new GState();
+    gs.ctm = base;
+
+    var resources = doc.resolve(page.resources) || {};
+    var contents = page.dict.Contents;
+    var refs = [];
+    if (contents !== undefined && contents !== null) {
+      var arr = doc.resolve(contents);
+      if (Array.isArray(arr)) refs = arr;
+      else refs = [contents];
+    }
+    var streams = [];
+    for (var i = 0; i < refs.length; i++) {
+      var sref = refs[i];
+      var sdata = await doc.stream(sref && sref.r !== undefined ? sref.r : sref);
+      if (sdata && sdata.length) streams.push(sdata);
+    }
+    var data = PDFR.bytes.concat(streams);
+    var st = {
+      ctx: ctx, gs: gs, gsStack: [], resChain: [resources], x: 0, y: 0, sx: 0, sy: 0,
+      path: null, pendingClip: false, pendingClipEO: false, alphaBase: 1,
+      hasPath: false, scale: scale, depth: 0, warnings: []
+    };
+    await this.execStream(st, data);
+    this.__lastWarnings = st.warnings;
+    return { width: pxW, height: pxH };
+  };
+
+  /* ------------------------------------------------- 콘텐츠 스트림 실행 */
+  Renderer.prototype.execStream = async function (st, data) {
+    if (!data || !data.length) return;
+    var doc = this.doc;
+    var ps = new Parser(data, 0);
+    var stack = [];
+    var n = data.length;
+    var guard = 0;
+    while (ps.p < n && guard++ < 4000000) {
+      var before = ps.p;
+      var v;
+      try { v = ps.parse(); } catch (e) { break; }
+      if (v === undefined) break;
+      if (ps.p === before) { ps.p++; continue; }
+      if (v && v.kw !== undefined) {
+        if (v.kw === "BI") {
+          var iend = await this.inlineImage(st, ps, data);
+          ps.p = iend;
+          stack.length = 0;
+          continue;
+        }
+        try {
+          await this.op(st, v.kw, stack);
+        } catch (e) {
+          if (st.warnings.length < 8) st.warnings.push(v.kw + ": " + (e && e.message));
+        }
+        stack = [];
+      } else {
+        if (stack.length < 64) stack.push(v);
+      }
+    }
+  };
+
+  /* ------------------------------------------------------------ 인라인 이미지 */
+  Renderer.prototype.inlineImage = async function (st, ps, data) {
+    var doc = this.doc;
+    // dict: /W /H /CS /BPC /F /DP /IM ...
+    var dict = Object.create(null);
+    var n = data.length;
+    // 토큰 단위로 읽어 ID 찾기
+    for (;;) {
+      while (ps.p < n && (data[ps.p] === 32 || data[ps.p] === 10 || data[ps.p] === 13 || data[ps.p] === 9)) ps.p++;
+      if (ps.p >= n) return n;
+      if (data[ps.p] === 47) {
+        var key = ps.parseName().slice(1);
+        var val = ps.parse();
+        dict[key] = val;
+      } else {
+        var tok = ps.readTokenString();
+        if (tok === "ID") break;
+        if (tok === "EI") return ps.p;
+        if (!tok) return ps.p;
+      }
+    }
+    var start = ps.p + 1;
+    // EI 를 찾는다 (공백 + EI + 공백/연산자)
+    var end = start;
+    while (end + 1 < n) {
+      if (data[end] === 69 && data[end + 1] === 73) {
+        var prev = data[end - 1], next = data[end + 2];
+        if ((prev === 32 || prev === 10 || prev === 13 || prev === 9) &&
+          (next === undefined || next === 32 || next === 10 || next === 13 || next === 9 || next === 47)) break;
+      }
+      end++;
+    }
+    var raw = data.subarray(start, end);
+    var img = {
+      Width: dict.W, Height: dict.H, BitsPerComponent: dict.BPC, ColorSpace: dict.CS,
+      ImageMask: dict.IM, Decode: dict.D, Mask: dict.M, Filter: dict.F
+    };
+    try {
+      await this.drawImageDict(st, img, raw);
+    } catch (e) { }
+    return end + 2;
+  };
+
+  /* --------------------------------------------------------------- 오퍼레이터 */
+  Renderer.prototype.op = async function (st, op, a) {
+    var ctx = st.ctx, gs = st.gs, doc = this.doc;
+    switch (op) {
+      case "q": ctx.save(); st.gsStack.push(gs); st.gs = gs.clone(); gs = st.gs; break;
+      case "Q": ctx.restore(); if (st.gsStack.length) { st.gs = st.gsStack.pop(); gs = st.gs; } break;
+      case "cm": {
+        var m = [a[0], a[1], a[2], a[3], a[4], a[5]];
+        gs.ctm = mmul(m, gs.ctm);
+        break;
+      }
+      case "w": gs.lineWidth = a[0]; break;
+      case "J": gs.lineCap = a[0]; break;
+      case "j": gs.lineJoin = a[0]; break;
+      case "M": gs.miterLimit = a[0]; break;
+      case "d": gs.dashArray = Array.isArray(a[0]) ? a[0].slice() : null; gs.dashPhase = a[1] || 0; break;
+      case "ri": case "i": break;
+      case "gs": {
+        var egs = this.getExtGState(st.resChain, a[0]);
+        if (egs) {
+          if (egs.LW !== undefined) gs.lineWidth = doc.num(egs.LW, gs.lineWidth);
+          if (egs.LC !== undefined) gs.lineCap = doc.num(egs.LC, gs.lineCap);
+          if (egs.LJ !== undefined) gs.lineJoin = doc.num(egs.LJ, gs.lineJoin);
+          if (egs.ML !== undefined) gs.miterLimit = doc.num(egs.ML, gs.miterLimit);
+          if (egs.CA !== undefined) gs.alphaStroke = doc.num(egs.CA, 1);
+          if (egs.ca !== undefined) gs.alphaFill = doc.num(egs.ca, 1);
+          var bm = doc.name(egs.BM);
+          if (bm) {
+            var bmMap = { "/Multiply": "multiply", "/Screen": "screen", "/Overlay": "overlay", "/Darken": "darken", "/Lighten": "lighten", "/ColorDodge": "color-dodge", "/ColorBurn": "color-burn", "/HardLight": "hard-light", "/SoftLight": "soft-light", "/Difference": "difference", "/Exclusion": "exclusion", "/Hue": "hue", "/Saturation": "saturation", "/Color": "color", "/Luminosity": "luminosity" };
+            gs.blend = bmMap[bm] || "source-over";
+          }
+          if (egs.Font) {
+            var fl = doc.resolve(egs.Font);
+            if (Array.isArray(fl) && fl.length >= 2) {
+              gs.fontName = fl[0];
+              gs.fontSize = doc.num(fl[1], gs.fontSize);
+            }
+          }
+        }
+        break;
+      }
+      /* ---- 경로 ---- */
+      case "m": this.moveTo(st, a[0], a[1]); break;
+      case "l": this.lineTo(st, a[0], a[1]); break;
+      case "c": this.curveTo(st, a[0], a[1], a[2], a[3], a[4], a[5]); break;
+      case "v": this.curveTo(st, st.x, st.y, a[0], a[1], a[2], a[3]); break;
+      case "y": this.curveTo(st, a[0], a[1], a[2], a[3], a[2], a[3]); break;
+      case "h": this.closePath(st); break;
+      case "re": this.rect(st, a[0], a[1], a[2], a[3]); break;
+      case "S": this.doClip(st); this.paint(st, "S"); break;
+      case "s": this.closePath(st); this.doClip(st); this.paint(st, "S"); break;
+      case "f": case "F": this.doClip(st); this.paint(st, "F"); break;
+      case "f*": this.doClip(st); this.paint(st, "F*"); break;
+      case "B": this.doClip(st); this.paint(st, "B"); break;
+      case "B*": this.doClip(st); this.paint(st, "B*"); break;
+      case "b": this.closePath(st); this.doClip(st); this.paint(st, "B"); break;
+      case "b*": this.closePath(st); this.doClip(st); this.paint(st, "B*"); break;
+      case "n": this.doClip(st); this.resetPath(st); break;
+      case "W": st.pendingClip = true; st.pendingClipEO = false; break;
+      case "W*": st.pendingClip = true; st.pendingClipEO = true; break;
+      /* ---- 색 ---- */
+      case "g": gs.fillColor = [a[0], a[0], a[0]]; gs.fillCS = { t: "gray", n: 1 }; gs.fillPattern = null; break;
+      case "G": gs.strokeColor = [a[0], a[0], a[0]]; gs.strokeCS = { t: "gray", n: 1 }; gs.strokePattern = null; break;
+      case "rg": gs.fillColor = [a[0], a[1], a[2]]; gs.fillCS = { t: "rgb", n: 3 }; gs.fillPattern = null; break;
+      case "RG": gs.strokeColor = [a[0], a[1], a[2]]; gs.strokeCS = { t: "rgb", n: 3 }; gs.strokePattern = null; break;
+      case "k": gs.fillColor = cmyk2rgb(a[0], a[1], a[2], a[3]); gs.fillCS = { t: "cmyk", n: 4 }; gs.fillPattern = null; break;
+      case "K": gs.strokeColor = cmyk2rgb(a[0], a[1], a[2], a[3]); gs.strokeCS = { t: "cmyk", n: 4 }; gs.strokePattern = null; break;
+      case "cs": gs.fillCS = await this.parseCS(st.resChain, a[0]); gs.fillPattern = null; break;
+      case "CS": gs.strokeCS = await this.parseCS(st.resChain, a[0]); gs.strokePattern = null; break;
+      case "sc": case "scn": {
+        var cs = gs.fillCS;
+        if (cs && cs.t === "pattern") {
+          var pname = null, comps = [];
+          for (var i = 0; i < a.length; i++) {
+            var v = doc.resolve(a[i]);
+            if (typeof v === 'string' && v.charAt(0) === '/') pname = v;
+          }
+          if (pname) gs.fillPattern = { name: pname, comps: this._nums(a) };
+          else {
+            // 패턴 이름 없음: 색상
+            gs.fillColor = this.colorToRGB(cs, this._nums(a)); gs.fillPattern = null;
+          }
+        } else {
+          gs.fillColor = this.colorToRGB(cs, this._nums(a));
+          gs.fillPattern = null;
+        }
+        break;
+      }
+      case "SC": case "SCN": {
+        var cs2 = gs.strokeCS;
+        if (cs2 && cs2.t === "pattern") {
+          var pname2 = null;
+          for (var j = 0; j < a.length; j++) {
+            var v2 = doc.resolve(a[j]);
+            if (typeof v2 === 'string' && v2.charAt(0) === '/') pname2 = v2;
+          }
+          if (pname2) gs.strokePattern = { name: pname2, comps: this._nums(a) };
+          else gs.strokeColor = this.colorToRGB(cs2, this._nums(a));
+        } else gs.strokeColor = this.colorToRGB(cs2, this._nums(a));
+        break;
+      }
+      /* ---- 텍스트 ---- */
+      case "BT": gs.tm = [1, 0, 0, 1, 0, 0]; gs.tlm = [1, 0, 0, 1, 0, 0]; break;
+      case "ET": break;
+      case "Tc": gs.charSpace = a[0]; break;
+      case "Tw": gs.wordSpace = a[0]; break;
+      case "Tz": gs.hscale = a[0] / 100; break;
+      case "TL": gs.leading = a[0]; break;
+      case "Ts": gs.rise = a[0]; break;
+      case "Tf": gs.fontName = a[0]; gs.fontSize = a[1]; break;
+      case "Tr": gs.renderMode = a[0]; break;
+      case "Td": {
+        var tlm = mmul([1, 0, 0, 1, a[0], a[1]], gs.tlm);
+        gs.tlm = tlm; gs.tm = tlm; break;
+      }
+      case "TD": {
+        gs.leading = -a[1];
+        var tlm2 = mmul([1, 0, 0, 1, a[0], a[1]], gs.tlm);
+        gs.tlm = tlm2; gs.tm = tlm2; break;
+      }
+      case "Tm": gs.tm = [a[0], a[1], a[2], a[3], a[4], a[5]]; gs.tlm = gs.tm.slice(); break;
+      case "T*": {
+        var tlm3 = mmul([1, 0, 0, 1, 0, -gs.leading], gs.tlm);
+        gs.tlm = tlm3; gs.tm = tlm3; break;
+      }
+      case "Tj": await this.showText(st, a[0]); break;
+      case "'": {
+        var tlm4 = mmul([1, 0, 0, 1, 0, -gs.leading], gs.tlm);
+        gs.tlm = tlm4; gs.tm = tlm4;
+        await this.showText(st, a[0]); break;
+      }
+      case "\"": {
+        gs.wordSpace = a[0]; gs.charSpace = a[1];
+        var tlm5 = mmul([1, 0, 0, 1, 0, -gs.leading], gs.tlm);
+        gs.tlm = tlm5; gs.tm = tlm5;
+        await this.showText(st, a[2]); break;
+      }
+      case "TJ": {
+        var arr = a[0] || [];
+        for (var k = 0; k < arr.length; k++) {
+          var el = doc.resolve(arr[k]);
+          if (typeof el === "number") {
+            var tx = (-el / 1000) * gs.fontSize * gs.hscale;
+            gs.tm = mmul([1, 0, 0, 1, tx, 0], gs.tm);
+          } else if (el && el.length !== undefined) {
+            await this.showText(st, el);
+          }
+        }
+        break;
+      }
+      /* ---- XObject ---- */
+      case "Do": await this.doXObject(st, a[0]); break;
+      /* ---- 쉐이딩 ---- */
+      case "sh": await this.doShading(st, a[0]); break;
+      /* ---- 마크된 콘텐츠 ---- */
+      case "BMC": case "BDC": case "EMC": case "MP": case "DP": break;
+      default: break;
+    }
+  };
+  Renderer.prototype._nums = function (a) {
+    var out = [];
+    for (var i = 0; i < a.length; i++) {
+      var v = this.doc.resolve(a[i]);
+      if (typeof v === "number") out.push(v);
+    }
+    return out;
+  };
+
+  /* -------------------------------------------------------------- 경로 ops */
+  Renderer.prototype.ensurePath = function (st) {
+    if (!st.path) st.path = new Path2D();
+    return st.path;
+  };
+  Renderer.prototype.moveTo = function (st, x, y) {
+    st.path = st.path || new Path2D();
+    st.path.moveTo(x, y); st.x = x; st.y = y; st.sx = x; st.sy = y;
+  };
+  Renderer.prototype.lineTo = function (st, x, y) {
+    if (!st.path) this.moveTo(st, x, y);
+    else st.path.lineTo(x, y);
+    st.x = x; st.y = y;
+  };
+  Renderer.prototype.curveTo = function (st, x1, y1, x2, y2, x3, y3) {
+    if (!st.path) this.moveTo(st, x1, y1);
+    else st.path.bezierCurveTo(x1, y1, x2, y2, x3, y3);
+    st.x = x3; st.y = y3;
+  };
+  Renderer.prototype.closePath = function (st) {
+    if (st.path) st.path.closePath();
+    st.x = st.sx; st.y = st.sy;
+  };
+  Renderer.prototype.rect = function (st, x, y, w, h) {
+    st.path = st.path || new Path2D();
+    st.path.rect(x, y, w, h);
+    st.x = x; st.y = y; st.sx = x; st.sy = y;
+  };
+  Renderer.prototype.resetPath = function (st) {
+    st.path = null; st.pendingClip = false; st.pendingClipEO = false;
+  };
+  Renderer.prototype.doClip = function (st) {
+    if (!st.pendingClip || !st.path) { st.pendingClip = false; return; }
+    var ctx = st.ctx;
+    this.applyCTM(st);
+    try { ctx.clip(st.path, st.pendingClipEO ? "evenodd" : "nonzero"); } catch (e) { }
+    st.pendingClip = false;
+  };
+  Renderer.prototype.applyCTM = function (st) {
+    var m = st.gs.ctm;
+    st.ctx.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]);
+  };
+  Renderer.prototype.paint = function (st, kind) {
+    var ctx = st.ctx, gs = st.gs;
+    if (!st.path) return;
+    var path = st.path;
+    ctx.save();
+    this.applyCTM(st);
+    ctx.globalCompositeOperation = gs.blend || "source-over";
+    if (kind.indexOf("F") === 0) {
+      ctx.fillStyle = this._fillStyleFor(st, gs);
+      ctx.globalAlpha = Math.max(0, Math.min(1, gs.alphaFill * (st.alphaBase === undefined ? 1 : st.alphaBase)));
+      ctx.fill(path, kind === "F*" ? "evenodd" : "nonzero");
+    } else if (kind === "S") {
+      this._strokeStyle(st, gs);
+      ctx.stroke(path);
+    } else {
+      ctx.fillStyle = this._fillStyleFor(st, gs);
+      ctx.globalAlpha = Math.max(0, Math.min(1, gs.alphaFill * (st.alphaBase === undefined ? 1 : st.alphaBase)));
+      ctx.fill(path, kind === "B*" ? "evenodd" : "nonzero");
+      this._strokeStyle(st, gs);
+      ctx.stroke(path);
+    }
+    ctx.restore();
+    this.resetPath(st);
+  };
+  Renderer.prototype._strokeStyle = function (st, gs) {
+    var ctx = st.ctx;
+    var sc = mscale(gs.ctm);
+    ctx.strokeStyle = cssColor(gs.strokeColor);
+    ctx.globalAlpha = Math.max(0, Math.min(1, gs.alphaStroke * (st.alphaBase === undefined ? 1 : st.alphaBase)));
+    ctx.lineWidth = gs.lineWidth > 0 ? gs.lineWidth : 0.3 / Math.max(0.2, st.scale);
+    ctx.lineCap = ["butt", "round", "square"][gs.lineCap] || "butt";
+    ctx.lineJoin = ["miter", "round", "bevel"][gs.lineJoin] || "miter";
+    ctx.miterLimit = gs.miterLimit > 0 ? gs.miterLimit : 10;
+    if (gs.dashArray && gs.dashArray.length) {
+      try { ctx.setLineDash(gs.dashArray.map(function (v) { return Math.max(0.01, v); })); ctx.lineDashOffset = gs.dashPhase || 0; } catch (e) { }
+    } else {
+      try { ctx.setLineDash([]); } catch (e) { }
+    }
+  };
+  Renderer.prototype._fillStyleFor = function (st, gs) {
+    var ctx = st.ctx;
+    if (gs.fillPattern) {
+      var pat = gs.fillPattern;
+      var ref = this.getPattern(st.resChain, pat.name);
+      if (ref && ref.r !== undefined) {
+        var pd = this.doc.resolve(ref);
+        if (pd && this.doc.num(pd.PatternType, 0) === 2) {
+          var sh = this.doc.resolve(pd.Shading);
+          var grad = this.makeGradient(st, sh);
+          if (grad) return grad;
+        }
+      }
+    }
+    return cssColor(gs.fillColor);
+  };
+
+  /* ------------------------------------------------------------- XObject */
+  Renderer.prototype.doXObject = async function (st, name) {
+    var doc = this.doc;
+    var ref = this.getXObject(st.resChain, name);
+    if (!ref) return;
+    var dict = doc.resolve(ref);
+    if (!dict) return;
+    var subtype = doc.name(dict.Subtype);
+    if (subtype === "/Image") {
+      var data = ref.r !== undefined ? await doc.stream(ref.r) : null;
+      await this.drawImageDict(st, dict, data && data.length ? doc.rawStream(ref.r) || data : null, data);
+      return;
+    }
+    if (subtype === "/Form") {
+      var data2 = await doc.stream(ref.r);
+      if (!data2 || !data2.length) return;
+      var ctx = st.ctx;
+      ctx.save();
+      var mtx = doc.resolve(dict.Matrix);
+      var prevGS = st.gs;
+      st.gs = prevGS.clone();
+      if (Array.isArray(mtx) && mtx.length === 6) {
+        st.gs.ctm = mmul([doc.num(mtx[0], 1), doc.num(mtx[1], 0), doc.num(mtx[2], 0), doc.num(mtx[3], 1), doc.num(mtx[4], 0), doc.num(mtx[5], 0)], st.gs.ctm);
+      }
+      // BBox 클립
+      var bbox = doc.resolve(dict.BBox);
+      if (Array.isArray(bbox) && bbox.length === 4) {
+        var p = new Path2D();
+        var x0 = doc.num(bbox[0]), y0 = doc.num(bbox[1]), x1 = doc.num(bbox[2]), y1 = doc.num(bbox[3]);
+        p.rect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0));
+        this.applyCTM(st);
+        ctx.clip(p);
+      }
+      st.pendingClip = false;
+      var res = doc.resolve(dict.Resources);
+      if (res) st.resChain = [res].concat(st.resChain);
+      var grp = doc.resolve(dict.Group);
+      var prevBase = st.alphaBase === undefined ? 1 : st.alphaBase;
+      if (grp && doc.name(grp.S) === "/Transparency") {
+        // 그룹 전체에 상수 알파를 적용 (겹침이 많은 도형은 근사)
+        st.alphaBase = prevBase * Math.max(0, Math.min(1, st.gs.alphaFill));
+      }
+      st.depth = (st.depth || 0) + 1;
+      if (st.depth < 12) await this.execStream(st, data2);
+      st.depth--;
+      st.alphaBase = prevBase;
+      if (res) st.resChain = st.resChain.slice(1);
+      st.gs = prevGS;
+      ctx.restore();
+      return;
+    }
+  };
+
+  /* --------------------------------------------------------------- 이미지 */
+  Renderer.prototype.drawImageDict = async function (st, dict, rawBytes, decoded) {
+    var doc = this.doc, ctx = st.ctx;
+    var w = doc.num(dict.Width, 0), h = doc.num(dict.Height, 0);
+    if (!w || !h) return;
+    var imgData = await this.buildImage(dict, rawBytes, decoded);
+    if (!imgData) return;
+    ctx.save();
+    this.applyCTM(st);
+    ctx.globalAlpha = Math.max(0, Math.min(1, st.gs.alphaFill * (st.alphaBase === undefined ? 1 : st.alphaBase)));
+    ctx.globalCompositeOperation = st.gs.blend || "source-over";
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    // PDF 이미지 공간: 단위 정사각형, 좌하단 원점 → 위아래 뒤집기
+    ctx.translate(0, 1);
+    ctx.scale(1, -1);
+    try {
+      ctx.drawImage(imgData, 0, 0, 1, 1);
+    } catch (e) { }
+    ctx.restore();
+  };
+  Renderer.prototype.buildImage = async function (dict, rawBytes, decoded) {
+    var doc = this.doc;
+    if (!this._imgCache) this._imgCache = new Map();
+    var key = null;
+    var w = doc.num(dict.Width, 0), h = doc.num(dict.Height, 0);
+    if (!w || !h || w * h > 40000000) return null;
+    var isMask = doc.resolve(dict.ImageMask) === true;
+    var bpc = doc.num(dict.BitsPerComponent, isMask ? 1 : 8);
+    var csRef = dict.ColorSpace;
+    var cs = null;
+    if (!isMask) {
+      cs = await this.parseCS([], csRef);
+    }
+    var d = decoded;
+    if (!d) {
+      // 스트림 참조가 없는 경우 (인라인 이미지)
+      d = await PDFR.decodeFilters(rawBytes || new Uint8Array(0), doc.resolve(dict.Filter), null);
+    }
+    if (d && d.dct) {
+      try {
+        var blob = new Blob([d.data], { type: "image/jpeg" });
+        return await createImageBitmap(blob);
+      } catch (e) { return null; }
+    }
+    if (d && d.jpx) {
+      try {
+        var blob2 = new Blob([d.data], { type: "image/jp2" });
+        return await createImageBitmap(blob2);
+      } catch (e) { return null; }
+    }
+    if (d && d.ccitt) {
+      // 팩스(CCITT) 압축 이미지는 지원하지 않는다 (건너뜀)
+      return null;
+    }
+    if (!d || !d.length) return null;
+
+    var decode = doc.resolve(dict.Decode);
+    var nComp = cs ? (cs.t === "indexed" ? 1 : (cs.n || 3)) : 1;
+
+    // SMask
+    var alphaData = null;
+    var smask = dict.SMask;
+    if (smask && smask.r !== undefined) {
+      var smDict = doc.resolve(smask);
+      if (smDict) {
+        var smW = doc.num(smDict.Width, w), smH = doc.num(smDict.Height, h);
+        var smDec = await doc.stream(smask.r);
+        if (smDec && smDec.length) {
+          var smDecode = doc.resolve(smDict.Decode);
+          alphaData = { data: smDec, w: smW, h: smH, bpc: doc.num(smDict.BitsPerComponent, 8), decode: smDecode };
+        }
+      }
+    }
+
+    var canvas = document.createElement("canvas");
+    canvas.width = w; canvas.height = h;
+    var ictx = canvas.getContext("2d");
+    var img = ictx.createImageData(w, h);
+    var out = img.data;
+
+    var bitPos = 0;
+    var totalBits = d.length * 8;
+    function readSample(bits) {
+      if (bitPos + bits > totalBits) return 0;
+      var val = 0;
+      if (bits === 8) { val = d[bitPos >> 3]; bitPos += 8; return val; }
+      if (bits === 16) {
+        var bi = bitPos >> 3;
+        val = (d[bi] << 8) | (d[bi + 1] || 0);
+        bitPos += 16; return val;
+      }
+      for (var i = 0; i < bits; i++) {
+        var byte = d[bitPos >> 3] || 0;
+        val = (val << 1) | ((byte >> (7 - (bitPos & 7))) & 1);
+        bitPos++;
+      }
+      return val;
+    }
+    var maxv = Math.pow(2, bpc) - 1;
+    var self = this;
+    function comp(i, n) {
+      var v = readSample(bpc) / maxv;
+      if (decode && decode.length >= n * 2 + 2) {
+        var dl = doc.num(decode[n * 2], 0), dh = doc.num(decode[n * 2 + 1], 1);
+        v = dl + (dh - dl) * v;
+      }
+      return v;
+    }
+    for (var y = 0; y < h; y++) {
+      // 행 패딩 정렬
+      bitPos = y * Math.ceil((w * nComp * bpc) / 8) * 8;
+      for (var x = 0; x < w; x++) {
+        var o = (y * w + x) * 4;
+        if (isMask) {
+          var bit = readSample(1);
+          var inv = decode && doc.num(decode[0], 0) === 1;
+          if (inv) bit = 1 - bit;
+          if (bit) {
+            out[o] = Math.round(st.gs.fillColor[0] * 255);
+            out[o + 1] = Math.round(st.gs.fillColor[1] * 255);
+            out[o + 2] = Math.round(st.gs.fillColor[2] * 255);
+            out[o + 3] = Math.round((st.gs.alphaFill === undefined ? 1 : st.gs.alphaFill) * 255);
+          } else out[o + 3] = 0;
+          continue;
+        }
+        if (cs && cs.t === "indexed") {
+          var iv = readSample(bpc);
+          if (decode && decode.length >= 2) {
+            var dl2 = doc.num(decode[0], 0), dh2 = doc.num(decode[1], maxv);
+            iv = Math.round(dl2 + (dh2 - dl2) * (iv / maxv));
+          }
+          var bn = cs.base ? cs.base.n : 3;
+          var rgb = self.colorToRGB(cs, [iv]);
+          out[o] = Math.round(rgb[0] * 255); out[o + 1] = Math.round(rgb[1] * 255); out[o + 2] = Math.round(rgb[2] * 255);
+          out[o + 3] = 255;
+          continue;
+        }
+        var comps = [];
+        var nn = cs ? (cs.n || 3) : 3;
+        for (var c = 0; c < nn; c++) comps.push(comp(c, c));
+        var rgb2 = self.colorToRGB(cs || { t: "rgb", n: 3 }, comps);
+        out[o] = Math.round(rgb2[0] * 255);
+        out[o + 1] = Math.round(rgb2[1] * 255);
+        out[o + 2] = Math.round(rgb2[2] * 255);
+        out[o + 3] = 255;
+      }
+    }
+    // 알파 (SMask)
+    if (alphaData) {
+      var ab = alphaData.data, aw = alphaData.w, ah = alphaData.h;
+      var abpc = alphaData.bpc || 8;
+      var amax = Math.pow(2, abpc) - 1;
+      var rowBytes = Math.ceil((aw * abpc) / 8);
+      var adl = 0, adh = 1;
+      if (alphaData.decode && alphaData.decode.length >= 2) {
+        adl = doc.num(alphaData.decode[0], 0);
+        adh = doc.num(alphaData.decode[1], 1);
+      }
+      for (var ay = 0; ay < h; ay++) {
+        var sy = ah === h ? ay : Math.min(ah - 1, Math.floor(ay * ah / h));
+        var rowBase = sy * rowBytes;
+        for (var ax = 0; ax < w; ax++) {
+          var sx = aw === w ? ax : Math.min(aw - 1, Math.floor(ax * aw / w));
+          var aval;
+          if (abpc === 8) aval = ab[rowBase + sx] || 0;
+          else if (abpc === 16) aval = ((ab[rowBase + sx * 2] || 0) << 8) | (ab[rowBase + sx * 2 + 1] || 0);
+          else {
+            var bitOff = sx * abpc;
+            var byte = ab[rowBase + (bitOff >> 3)] || 0;
+            aval = (byte >> (8 - abpc - (bitOff & 7))) & ((1 << abpc) - 1);
+          }
+          var a01 = amax ? aval / amax : 0;
+          a01 = adl + (adh - adl) * a01;
+          out[(ay * w + ax) * 4 + 3] = Math.round(Math.max(0, Math.min(1, a01)) * 255);
+        }
+      }
+    }
+    ictx.putImageData(img, 0, 0);
+    try {
+      return await createImageBitmap(canvas);
+    } catch (e) {
+      return canvas;
+    }
+  };
+  Renderer.prototype._parms = function (dict) {
+    var p = this.doc.resolve(dict.DecodeParms);
+    if (!p) return null;
+    if (Array.isArray(p)) return p.map(function (x) { return this.doc.resolve(x); }, this);
+    return [this.doc.resolve(p)];
+  };
+  /* ----------------------------------------------------------- 텍스트 그리기 */
+  Renderer.prototype.showText = async function (st, bytes) {
+    var doc = this.doc, gs = st.gs, ctx = st.ctx;
+    if (!gs.fontName) return;
+    if (!bytes || bytes.length === undefined) return;
+    var font = await this.getFont(st.resChain, gs.fontName);
+    if (!font) return;
+    var glyphs = font.decode(bytes);
+    if (!glyphs.length) return;
+    var fs = gs.fontSize, th = gs.hscale, rise = gs.rise, mode = gs.renderMode;
+    var widths = font.widthScale || 0.001;
+    // 글리프별 누적 위치(텍스트 공간 x)
+    var offs = new Array(glyphs.length);
+    var x = 0;
+    for (var i = 0; i < glyphs.length; i++) {
+      offs[i] = x;
+      var g = glyphs[i];
+      var adv = ((g.w || 0) * widths * fs + gs.charSpace + (g.code === 32 && !font.type0 ? gs.wordSpace : 0)) * th;
+      x += adv;
+    }
+    var invisible = mode === 3 || mode === 7;
+    if (!invisible) {
+      var trm = mmul([fs * th, 0, 0, fs, 0, rise], mmul(gs.tm, gs.ctm));
+      ctx.save();
+      ctx.globalCompositeOperation = gs.blend || "source-over";
+      if (font.canOutline()) {
+        ctx.fillStyle = cssColor(gs.fillColor);
+        ctx.strokeStyle = cssColor(gs.strokeColor);
+        var stroking = mode === 1 || mode === 2 || mode === 5 || mode === 6;
+        ctx.globalAlpha = Math.max(0, Math.min(1, (stroking && mode === 1 ? gs.alphaStroke : gs.alphaFill) * (st.alphaBase === undefined ? 1 : st.alphaBase)));
+        if (stroking) {
+          try {
+            ctx.lineJoin = "round";
+            ctx.lineWidth = Math.max(0.4, (gs.lineWidth || 0.4)) * widths;
+          } catch (e) { }
+        }
+        for (var k = 0; k < glyphs.length; k++) {
+          if (offs[k] === 0 && k > 0) continue;
+          var gp = font.glyphPath(glyphs[k].gid);
+          if (!gp) continue;
+          var m = mmul([1, 0, 0, 1, offs[k] / (fs || 12), 0], trm);
+          ctx.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]);
+          if (mode === 1) ctx.stroke(gp);
+          else if (mode === 2 || mode === 5) { ctx.fill(gp); ctx.stroke(gp); }
+          else ctx.fill(gp);
+        }
+      } else if (font.type3) {
+        await this.showType3(st, font, glyphs, offs);
+      } else {
+        // 글리프 외곽선이 없는 폰트 (미임베디드 표준 폰트 등) → 시스템 폰트
+        var cssFont = font.cssStyle() + " " + font.cssWeight() + " " + fs + "px " + font.cssFamily();
+        var trm2 = mmul([th, 0, 0, -1, 0, rise], mmul(gs.tm, gs.ctm));
+        ctx.setTransform(trm2[0], trm2[1], trm2[2], trm2[3], trm2[4], trm2[5]);
+        ctx.font = cssFont;
+        ctx.textBaseline = "alphabetic";
+        ctx.textAlign = "left";
+        ctx.fillStyle = cssColor(gs.fillColor);
+        ctx.strokeStyle = cssColor(gs.strokeColor);
+        if (mode === 1) { ctx.globalAlpha = gs.alphaStroke; ctx.lineWidth = Math.max(0.3, gs.lineWidth); }
+        else ctx.globalAlpha = Math.max(0, Math.min(1, gs.alphaFill * (st.alphaBase === undefined ? 1 : st.alphaBase)));
+        for (var j = 0; j < glyphs.length; j++) {
+          var gl = glyphs[j];
+          if (gl.uni === null || gl.uni === undefined) continue;
+          var chr = String.fromCharCode(gl.uni);
+          if (!chr || chr === "\u0000") continue;
+          // PDF 폭에 맞춰 가로 스케일 (대체 폰트의 자간 어긋남 방지)
+          var sx = 1;
+          try {
+            var nat = ctx.measureText(chr).width;
+            var target = (gl.w || 0) * (font.widthScale || 0.001) * fs + gs.charSpace +
+              (gl.code === 32 && !font.type0 ? gs.wordSpace : 0);
+            if (nat > 0.001 && target > 0.001) {
+              sx = target / nat;
+              if (sx < 0.35 || sx > 2.8) sx = 1;
+            }
+          } catch (e) { }
+          var mm = mmul([sx, 0, 0, 1, offs[j], 0], trm2);
+          ctx.setTransform(mm[0], mm[1], mm[2], mm[3], mm[4], mm[5]);
+          if (mode === 2) { ctx.fillText(chr, 0, 0); ctx.strokeText(chr, 0, 0); }
+          else if (mode === 1) ctx.strokeText(chr, 0, 0);
+          else ctx.fillText(chr, 0, 0);
+        }
+      }
+      ctx.restore();
+    }
+    gs.tm = mmul([1, 0, 0, 1, x, 0], gs.tm);
+  };
+  Renderer.prototype.showType3 = async function (st, font, glyphs, offs) {
+    var doc = this.doc, gs = st.gs, ctx = st.ctx;
+    var fm = font.fontMatrix || [0.001, 0, 0, 0.001, 0, 0];
+    var trm = mmul([gs.fontSize * gs.hscale, 0, 0, gs.fontSize, 0, gs.rise], mmul(gs.tm, gs.ctm));
+    var devM = mmul(fm, trm);
+    for (var i = 0; i < glyphs.length; i++) {
+      var g = glyphs[i];
+      var nm = font._nameByCode ? font._nameByCode[g.code] : null;
+      var proc = nm && font.charProcs ? font.charProcs[nm] : null;
+      if (!proc) continue;
+      var d = proc.r !== undefined ? await doc.stream(proc.r) : doc.resolve(proc);
+      if (!d || !d.length) continue;
+      ctx.save();
+      var m = mmul([1, 0, 0, 1, offs[i], 0], devM);
+      ctx.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]);
+      var prevGS = st.gs;
+      var savedStack = st.gsStack;
+      st.gs = prevGS.clone();
+      st.gs.ctm = [1, 0, 0, 1, 0, 0];
+      st.gsStack = [];
+      if (font.resources) st.resChain = [font.resources].concat(st.resChain);
+      try { await this.execStream(st, d); } catch (e) { }
+      if (font.resources) st.resChain = st.resChain.slice(1);
+      st.gs = prevGS;
+      st.gsStack = savedStack;
+      ctx.restore();
+    }
+  };
+
+  /* -------------------------------------------------------------- 쉐이딩 */
+  Renderer.prototype.makeGradient = function (st, shadingRef) {
+    var doc = this.doc;
+    var sh = doc.resolve(shadingRef);
+    if (!sh) return null;
+    var type = doc.num(sh.ShadingType, 0);
+    var coords = (doc.resolve(sh.Coords) || []).map(function (v) { return doc.num(v, 0); });
+    var ext = doc.resolve(sh.Extend) || [false, false];
+    var func = sh.Function;
+    var fnArr = doc.resolve(func);
+    var sample = function (t) {
+      var out = null;
+      if (Array.isArray(fnArr)) {
+        for (var i = 0; i < fnArr.length; i++) out = this.evalFunction(fnArr[i], [t]) || out;
+      } else out = this.evalFunction(func, [t]);
+      if (!out || out.length < 3) return "rgb(0,0,0)";
+      return cssColor([out[0], out[1], out[2]]);
+    }.bind(this);
+    var grad = null;
+    try {
+      if (type === 2 && coords.length >= 4) {
+        grad = st.ctx.createLinearGradient(coords[0], coords[1], coords[2], coords[3]);
+      } else if (type === 3 && coords.length >= 6) {
+        grad = st.ctx.createRadialGradient(coords[0], coords[1], coords[2], coords[3], coords[4], coords[5]);
+      }
+    } catch (e) { return null; }
+    if (!grad) return null;
+    var N = 24;
+    for (var i = 0; i <= N; i++) {
+      var t = i / N;
+      try { grad.addColorStop(t, sample(t)); } catch (e) { }
+    }
+    return grad;
+  };
+  Renderer.prototype.doShading = async function (st, name) {
+    var doc = this.doc;
+    var sh = this.getShading(st.resChain, name);
+    if (!sh) return;
+    var dict = doc.resolve(sh);
+    if (!dict) return;
+    await this.prepareFunction(dict.Function);
+    var grad = this.makeGradient(st, sh);
+    if (!grad) return;
+    var bbox = doc.resolve(dict.BBox);
+    var ctx = st.ctx;
+    ctx.save();
+    this.applyCTM(st);
+    ctx.fillStyle = grad;
+    ctx.globalAlpha = st.gs.alphaFill;
+    var area = null;
+    if (Array.isArray(bbox) && bbox.length === 4) {
+      area = new Path2D();
+      var x0 = doc.num(bbox[0]), y0 = doc.num(bbox[1]), x1 = doc.num(bbox[2]), y1 = doc.num(bbox[3]);
+      area.rect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0));
+      ctx.clip(area);
+      ctx.fillRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0));
+    } else {
+      var co = (doc.resolve(dict.Coords) || []).map(function (v) { return doc.num(v, 0); });
+      if (co.length >= 4) {
+        var minx = Math.min(co[0], co[co.length >= 6 ? 3 : 2]) - 500;
+        var maxx = Math.max(co[0], co[co.length >= 6 ? 3 : 2]) + 500;
+        var miny = Math.min(co[1], co[co.length >= 6 ? 4 : 3]) - 500;
+        var maxy = Math.max(co[1], co[co.length >= 6 ? 4 : 3]) + 500;
+        ctx.fillRect(minx, miny, maxx - minx, maxy - miny);
+      }
+    }
+    ctx.restore();
+  };
+
+  PDFR.Renderer = Renderer;
+  PDFR.matrix = { mul: mmul, apply: mapply };
+})(PDFR);
+
+/* ==========================================================================
+   Part 4 : 공개 API
+   ========================================================================== */
+(function (PDFR) {
+  "use strict";
+
+  function Doc(doc) {
+    this.doc = doc;
+    this.renderer = new PDFR.Renderer(doc);
+  }
+  Doc.prototype.numPages = function () { return this.doc.buildPages().length; };
+  Doc.prototype.pageInfo = function (i) {
+    var pages = this.doc.buildPages();
+    var p = pages[i];
+    if (!p) return null;
+    var b = this.doc.pageBox(p);
+    return { index: i, width: b.w, height: b.h, rotate: b.rotate };
+  };
+  Doc.prototype.render = async function (i, canvas, scale, opts) {
+    return this.renderer.renderPage(i, canvas, scale, opts);
+  };
+
+  PDFR.open = async function (bytes) {
+    var doc = new PDFR.Document(bytes);
+    doc.scan();
+    if (doc.encrypted) {
+      var err = new Error("PDF_ENCRYPTED");
+      err.code = "PDF_ENCRYPTED";
+      throw err;
+    }
+    // Object Stream 안쪽 객체 확장 (Word·Chrome 이 만든 PDF 에 흔함)
+    try { await doc.fromObjStm(-1); } catch (e) { }
+    var pages = doc.buildPages();
+    if (!pages.length) {
+      var err2 = new Error("PDF_NO_PAGES");
+      err2.code = "PDF_NO_PAGES";
+      throw err2;
+    }
+    return new Doc(doc);
+  };
+  PDFR.isPdfBytes = function (bytes, len) {
+    if (!bytes || bytes.length < 5) return false;
+    var head = PDFR.bytes.latin1(bytes.subarray(0, Math.min(1024, bytes.length)));
+    return head.indexOf("%PDF-") >= 0;
+  };
+})(PDFR);
+
+</script>
+<script>
+var MODE = "pdf";
+var T = {"errNotPdf": "PDF 파일이 아니에요. .pdf 파일을 넣어 주세요.", "errEncrypted": "🔒 암호가 걸린 PDF예요. 암호를 풀어서 다시 저장한 뒤 시도해 주세요.", "errNoPages": "페이지를 찾지 못했어요. 다른 파일로 시도해 주세요.", "errBroken": "⚠️ 파일을 읽지 못했어요. 다른 파일로 시도해 주세요.", "aiNoPdfTitle": "이 .ai 파일은 미리보기 데이터가 없어요", "aiNoPdfBody": "이 .ai 파일은 일러스트에서 <b>‘PDF 호환 파일 만들기’</b> 옵션을 끄고 저장한 파일이라 브라우저에서 미리보기 데이터가 없어요. 일러스트에서 다시 저장할 때 <b>‘PDF 호환’</b>을 켜시면 바로 변환할 수 있어요.", "aiNoPdfHow": "일러스트 → 파일 → 다른 이름으로 저장(또는 사본 저장) → 형식 ‘Adobe PDF’ 또는 ‘Illustrator’ 선택 → 옵션에서 ‘PDF 호환 파일 만들기’ 체크 → 저장", "infoMeta": "{n} · {size}", "manyPages": "30페이지가 넘어요. 페이지가 많은 문서는 변환에 시간이 조금 걸릴 수 있어요.", "unitOne": "페이지", "unitMany": "페이지", "imgOne": "장", "imgMany": "장", "allPrefix": "전체 ", "selPrefix": "선택 ", "runBtn": "🖼 {n} 이미지로 변환하기", "scaleHint": "1페이지 기준 {w} × {h}px · {dpi}dpi", "progressText": "그리는 중… {i}/{n}", "resultMeta": "{n} 완성 · 전체 {size} · {px}", "downloadOne": "⬇ 받기", "zipBtn": "🗂 ZIP으로 한 번에 받기 ({n})", "toastDone": "완성! 아래에서 내려받으세요", "toastZipFail": "ZIP을 만들지 못했어요. 한 장씩 받아 주세요.", "toastClamp": "페이지가 너무 커서 해상도를 자동으로 낮췄어요"};
+</script>
+<script>
+/* ==========================================================================
+   PDF → 이미지 변환기 · 공통 앱 로직 (PDF 모드 / AI 모드)
+   필요: PDFR 엔진(위에 포함), 전역 T(문자열), MODE('pdf'|'ai')
+   ========================================================================== */
+(function () {
+  "use strict";
+
+  var $ = function (s) { return document.querySelector(s); };
+  var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+  var state = {
+    bytes: null,
+    fileName: "",
+    doc: null,
+    pages: [],
+    selected: {},
+    result: null,   // [{name, blob, url, w, h}]
+    busy: false
+  };
+
+  var els = {
+    drop: $("#drop"), fileInput: $("#fileInput"), info: $("#infoCard"),
+    infoName: $("#infoName"), infoMeta: $("#infoMeta"), infoWarn: $("#infoWarn"),
+    optCard: $("#optCard"), pageGrid: $("#pageGrid"), pageCount: $("#pageCount"),
+    selAll: $("#selAll"), selNone: $("#selNone"), selCount: $("#selCount"),
+    fmt: $("#fmt"), scale: $("#scale"), qualityRow: $("#qualityRow"),
+    quality: $("#quality"), bgRow: $("#bg"), bgSel: $("#bgSel"), runBtn: $("#runBtn"),
+    prog: $("#progress"), progBar: $("#progBar"), progText: $("#progText"),
+    msg: $("#msg"), resultCard: $("#resultCard"), resultGrid: $("#resultGrid"),
+    zipBtn: $("#zipBtn"), resultMeta: $("#resultMeta"), resetBtn: $("#resetBtn"),
+    themeBtn: $("#themeBtn"), toast: $("#toast"), scaleHint: $("#scaleHint")
+  };
+
+  var toastTimer;
+  function toast(m) {
+    if (!els.toast) return;
+    els.toast.textContent = m;
+    els.toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { els.toast.classList.remove("show"); }, 2000);
+  }
+  function formatBytes(n) {
+    if (n < 1024) return n + "B";
+    if (n < 1048576) return (n / 1024).toFixed(1) + "KB";
+    return (n / 1048576).toFixed(2) + "MB";
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function pad(n, w) { var s = String(n); while (s.length < w) s = "0" + s; return s; }
+  function pgLabel(n) { return n + (n === 1 ? T.unitOne : T.unitMany); }
+  function imgLabel(n) { return n + (n === 1 ? T.imgOne : T.imgMany); }
+
+  /* 테마 */
+  if (els.themeBtn) {
+    els.themeBtn.addEventListener("click", function () {
+      var cur = document.documentElement.getAttribute("data-theme");
+      var next = cur === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      try { localStorage.setItem("pt-theme", next); } catch (e) { }
+    });
+  }
+
+  /* ---------------------------------------------------------------- ZIP */
+  var CRC_TABLE = (function () {
+    var t = new Uint32Array(256), c, n, k;
+    for (n = 0; n < 256; n++) {
+      c = n;
+      for (k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+  function crc32(u8) {
+    var c = 0xFFFFFFFF;
+    for (var i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  function buildZip(files) {
+    var chunks = [], central = [], offset = 0;
+    function u16(v) { return [v & 255, (v >> 8) & 255]; }
+    function u32(v) { return [v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255]; }
+    files.forEach(function (f) {
+      var nameBytes = new TextEncoder().encode(f.name);
+      var crc = crc32(f.data);
+      var local = [].concat(
+        u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(0), u16(0),
+        u32(crc), u32(f.data.length), u32(f.data.length), u16(nameBytes.length), u16(0)
+      );
+      var localHeader = new Uint8Array(local);
+      chunks.push(localHeader, nameBytes, f.data);
+      var cd = [].concat(
+        u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0),
+        u32(crc), u32(f.data.length), u32(f.data.length), u16(nameBytes.length),
+        u16(0), u16(0), u16(0), u16(0), u32(0), u32(offset)
+      );
+      central.push(new Uint8Array(cd), nameBytes);
+      offset += localHeader.length + nameBytes.length + f.data.length;
+    });
+    var cdSize = central.reduce(function (a, b) { return a + b.length; }, 0);
+    var end = new Uint8Array([].concat(
+      u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length),
+      u32(cdSize), u32(offset), u16(0)
+    ));
+    return new Blob(chunks.concat(central, [end]), { type: "application/zip" });
+  }
+
+  /* ------------------------------------------------------- AI → PDF 추출 */
+  function extractPdf(bytes) {
+    var text = PDFR.bytes.latin1(bytes);
+    var idx = text.indexOf("%PDF-");
+    if (idx < 0) return null;
+    var sx = text.lastIndexOf("startxref");
+    var eof = text.indexOf("%%EOF", sx > 0 ? sx : 0);
+    var end = eof > 0 ? Math.min(bytes.length, eof + 5) : bytes.length;
+    // 마지막 %%EOF 뒤쪽 AI 전용 데이터 제거
+    var after = text.indexOf("%%EOF", end);
+    while (after > 0 && after < end + 64) { end = after + 5; after = text.indexOf("%%EOF", end); }
+    return bytes.subarray(idx, end);
+  }
+
+  /* ------------------------------------------------------------- 로딩 */
+  function setMsg(text, kind) {
+    if (!els.msg) return;
+    if (!text) { els.msg.innerHTML = ""; return; }
+    els.msg.innerHTML = '<div class="msg ' + (kind || "err") + '">' + text + "</div>";
+  }
+
+  async function loadFile(file) {
+    if (!file || state.busy) return;
+    state.fileName = file.name || ("document." + (MODE === "ai" ? "ai" : "pdf"));
+    setMsg("");
+    els.info.classList.add("hide");
+    els.optCard.classList.add("hide");
+    els.resultCard.classList.add("hide");
+    els.pageGrid.innerHTML = "";
+    state.selected = {};
+    state.result = null;
+    state.doc = null;
+
+    try {
+      var buf = await file.arrayBuffer();
+      var bytes = new Uint8Array(buf);
+      if (MODE === "ai") {
+        var pdfBytes = extractPdf(bytes);
+        if (!pdfBytes) {
+          showAiNotice();
+          return;
+        }
+        bytes = pdfBytes;
+      } else if (!PDFR.isPdfBytes(bytes)) {
+        setMsg(T.errNotPdf, "err");
+        return;
+      }
+      var doc = await PDFR.open(bytes);
+      state.doc = doc;
+      var n = doc.numPages();
+      state.pages = [];
+      for (var i = 0; i < n; i++) {
+        var info = doc.pageInfo(i);
+        state.pages.push(info);
+        state.selected[i] = true;
+      }
+      showInfo();
+      els.optCard.classList.remove("hide");
+      updateSelCount();
+      updateScaleHint();
+      await renderThumbs();
+    } catch (e) {
+      if (e && (e.code === "PDF_ENCRYPTED")) {
+        setMsg(T.errEncrypted, "err");
+      } else if (e && e.code === "PDF_NO_PAGES") {
+        setMsg(T.errNoPages, "err");
+      } else {
+        setMsg(T.errBroken + (e && e.message ? ' <span class="dim">(' + esc(e.message) + ")</span>" : ""), "err");
+      }
+    }
+  }
+
+  function showAiNotice() {
+    var prev = document.querySelector(".notice");
+    if (prev) prev.remove();
+    var box = document.createElement("div");
+    box.className = "notice";
+    box.innerHTML = '<div class="notice-ic">🎨</div><div class="notice-body"><b>' + T.aiNoPdfTitle +
+      "</b><p>" + T.aiNoPdfBody + '</p><p class="dim">' + T.aiNoPdfHow + "</p></div>";
+    els.info.parentNode.insertBefore(box, els.info);
+    setTimeout(function () { box.classList.add("show"); }, 20);
+    try { box.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) { }
+  }
+
+  function showInfo() {
+    els.info.classList.remove("hide");
+    els.infoName.textContent = state.fileName;
+    var first = state.pages[0];
+    var sizeText = first ? (Math.round(first.width) + " × " + Math.round(first.height) + " pt") : "";
+    els.infoMeta.textContent = T.infoMeta.replace("{n}", pgLabel(state.pages.length)).replace("{size}", sizeText);
+    els.infoWarn.innerHTML = state.pages.length > 30 ? T.manyPages : "";
+  }
+
+  async function renderThumbs() {
+    els.pageCount.textContent = T.allPrefix + pgLabel(state.pages.length);
+    var html = "";
+    for (var i = 0; i < state.pages.length; i++) {
+      html += '<label class="pg" data-i="' + i + '">' +
+        '<input type="checkbox" class="pgck" data-i="' + i + '" checked />' +
+        '<span class="pgno">' + (i + 1) + "</span>" +
+        '<span class="pgthumb"><canvas id="tc' + i + '"></canvas></span>' +
+        '<span class="pgmeta">' + Math.round(state.pages[i].width) + "×" + Math.round(state.pages[i].height) + "</span>" +
+        "</label>";
+    }
+    els.pageGrid.innerHTML = html;
+    // 썸네일 그리기
+    var targetW = 132;
+    for (var k = 0; k < Math.min(state.pages.length, 80); k++) {
+      var cv = document.getElementById("tc" + k);
+      if (!cv) continue;
+      var p = state.pages[k];
+      var sc = targetW / p.width;
+      var rot = (p.rotate === 90 || p.rotate === 270);
+      cv.width = Math.max(1, Math.round((rot ? p.height : p.width) * sc));
+      cv.height = Math.max(1, Math.round((rot ? p.width : p.height) * sc));
+      try { await state.doc.render(k, cv, sc); } catch (e) { }
+      if (k % 6 === 5) await new Promise(function (r) { setTimeout(r, 0); });
+    }
+    if (state.pages.length > 80) {
+      for (var m = 80; m < state.pages.length; m++) {
+        var c2 = document.getElementById("tc" + m);
+        if (!c2) continue;
+        c2.width = 2; c2.height = 2;
+      }
+    }
+  }
+
+  function updateSelCount() {
+    var n = 0;
+    Object.keys(state.selected).forEach(function (k) { if (state.selected[k]) n++; });
+    els.selCount.textContent = T.selPrefix + pgLabel(n);
+    els.runBtn.disabled = n === 0 || state.busy;
+    els.runBtn.textContent = T.runBtn.replace("{n}", pgLabel(n));
+  }
+
+  function updateScaleHint() {
+    if (!state.pages.length) return;
+    var sc = parseFloat(els.scale.value);
+    var p = state.pages[0];
+    var rot = (p.rotate === 90 || p.rotate === 270);
+    var w = Math.round((rot ? p.height : p.width) * sc);
+    var h = Math.round((rot ? p.width : p.height) * sc);
+    els.scaleHint.textContent = T.scaleHint.replace("{w}", w).replace("{h}", h).replace("{dpi}", Math.round(sc * 72));
+  }
+
+  /* 이벤트 */
+  els.drop.addEventListener("click", function () { els.fileInput.click(); });
+  els.drop.addEventListener("dragover", function (e) { e.preventDefault(); els.drop.classList.add("over"); });
+  els.drop.addEventListener("dragleave", function () { els.drop.classList.remove("over"); });
+  els.drop.addEventListener("drop", function (e) {
+    e.preventDefault();
+    els.drop.classList.remove("over");
+    var f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) loadFile(f);
+  });
+  els.fileInput.addEventListener("change", function () {
+    if (els.fileInput.files && els.fileInput.files[0]) loadFile(els.fileInput.files[0]);
+    els.fileInput.value = "";
+  });
+
+  els.pageGrid.addEventListener("change", function (e) {
+    var t = e.target;
+    if (!t.classList.contains("pgck")) return;
+    var i = parseInt(t.getAttribute("data-i"), 10);
+    state.selected[i] = t.checked;
+    t.closest(".pg").classList.toggle("off", !t.checked);
+    updateSelCount();
+  });
+  els.selAll.addEventListener("click", function () {
+    state.selected = {};
+    $$(".pgck").forEach(function (c) {
+      c.checked = true;
+      c.closest(".pg").classList.remove("off");
+      state.selected[parseInt(c.getAttribute("data-i"), 10)] = true;
+    });
+    updateSelCount();
+  });
+  els.selNone.addEventListener("click", function () {
+    state.selected = {};
+    $$(".pgck").forEach(function (c) {
+      c.checked = false;
+      c.closest(".pg").classList.add("off");
+    });
+    updateSelCount();
+  });
+  els.fmt.addEventListener("change", function () {
+    var jpg = els.fmt.value === "jpg";
+    els.qualityRow.style.display = jpg ? "" : "none";
+    els.bgRow.style.display = jpg ? "none" : "";
+  });
+  els.scale.addEventListener("change", updateScaleHint);
+  els.resetBtn.addEventListener("click", function () {
+    state.doc = null;
+    state.bytes = null;
+    els.info.classList.add("hide");
+    els.optCard.classList.add("hide");
+    els.resultCard.classList.add("hide");
+    els.pageGrid.innerHTML = "";
+    setMsg("");
+    els.fileInput.value = "";
+  });
+
+  /* ------------------------------------------------------------- 변환 */
+  async function convert() {
+    if (state.busy || !state.doc) return;
+    var idxs = Object.keys(state.selected).filter(function (k) { return state.selected[k]; })
+      .map(function (k) { return parseInt(k, 10); }).sort(function (a, b) { return a - b; });
+    if (!idxs.length) return;
+
+    state.busy = true;
+    setMsg("");
+    els.runBtn.disabled = true;
+    els.prog.classList.add("on");
+    els.progBar.style.width = "0%";
+    els.resultCard.classList.add("hide");
+    if (state.result) {
+      state.result.forEach(function (r) { try { URL.revokeObjectURL(r.url); } catch (e) { } });
+    }
+    state.result = [];
+    state.__clamped = false;
+
+    var fmt = els.fmt.value;
+    var scale = parseFloat(els.scale.value);
+    var quality = parseFloat(els.quality.value);
+    var transparent = els.bgSel ? els.bgSel.value === "transparent" : false;
+    var ext = fmt === "jpg" ? "jpg" : "png";
+    var base = state.fileName.replace(/\.[^.]+^/, "").replace(/\.(pdf|ai)$/i, "").replace(/[\\/:*?"<>|]/g, "_") || "page";
+    var total = idxs.length;
+    var thumbW = 220;
+
+    for (var i = 0; i < total; i++) {
+      var pi = idxs[i];
+      els.progText.textContent = T.progressText.replace("{i}", i + 1).replace("{n}", total);
+      els.progBar.style.width = Math.round((i / total) * 100) + "%";
+      await new Promise(function (r) { setTimeout(r, 16); });
+      var canvas = document.createElement("canvas");
+      var useScale = scale;
+      var pg = state.pages[pi];
+      if (pg) {
+        var rot = (pg.rotate === 90 || pg.rotate === 270);
+        var pw = (rot ? pg.height : pg.width) * scale;
+        var ph = (rot ? pg.width : pg.height) * scale;
+        var MAXPX = 24e6;
+        if (pw * ph > MAXPX) {
+          useScale = scale * Math.sqrt(MAXPX / (pw * ph));
+          if (!state.__clamped) { state.__clamped = true; toast(T.toastClamp); }
+        }
+      }
+      try {
+        await state.doc.render(pi, canvas, useScale, { noBackground: fmt === "png" && transparent });
+      } catch (e) {
+        continue;
+      }
+      var blob = await new Promise(function (res) {
+        canvas.toBlob(function (b) { res(b); }, fmt === "jpg" ? "image/jpeg" : "image/png", fmt === "jpg" ? quality : undefined);
+      });
+      if (!blob) continue;
+      var name = base + "-p" + pad(pi + 1, Math.max(2, String(state.pages.length).length)) + "." + ext;
+      var url = URL.createObjectURL(blob);
+      // 결과 썸네일 (작게 다시 그리기)
+      var tc = document.createElement("canvas");
+      var tsc = thumbW / Math.max(1, canvas.width);
+      tc.width = Math.max(1, Math.round(canvas.width * tsc));
+      tc.height = Math.max(1, Math.round(canvas.height * tsc));
+      try {
+        var tctx = tc.getContext("2d");
+        if (fmt === "jpg") { tctx.fillStyle = "#fff"; tctx.fillRect(0, 0, tc.width, tc.height); }
+        tctx.drawImage(canvas, 0, 0, tc.width, tc.height);
+      } catch (e) { }
+      state.result.push({
+        name: name, blob: blob, url: url,
+        w: canvas.width, h: canvas.height,
+        thumb: tc.toDataURL("image/png")
+      });
+      canvas.width = 1; canvas.height = 1;
+    }
+
+    els.progBar.style.width = "100%";
+    els.prog.classList.remove("on");
+    els.progText.textContent = "";
+    renderResults();
+    state.busy = false;
+    updateSelCount();
+  }
+
+  function renderResults() {
+    els.resultCard.classList.remove("hide");
+    var totalBytes = state.result.reduce(function (a, r) { return a + r.blob.size; }, 0);
+    var first = state.result[0];
+    els.resultMeta.textContent = T.resultMeta
+      .replace("{n}", imgLabel(state.result.length))
+      .replace("{size}", formatBytes(totalBytes))
+      .replace("{px}", first ? (first.w + "×" + first.h) : "");
+    els.resultGrid.innerHTML = "";
+    state.result.forEach(function (r, i) {
+      var box = document.createElement("div");
+      box.className = "out";
+      box.innerHTML =
+        '<div class="out-top"><img src="' + r.thumb + '" alt="" /></div>' +
+        '<div class="out-name">' + esc(r.name) + "</div>" +
+        '<div class="out-meta">' + r.w + "×" + r.h + " · " + formatBytes(r.blob.size) + "</div>";
+      var a = document.createElement("a");
+      a.className = "btn sm out-dl";
+      a.href = r.url;
+      a.download = r.name;
+      a.textContent = T.downloadOne;
+      box.appendChild(a);
+      els.resultGrid.appendChild(box);
+    });
+    els.zipBtn.style.display = state.result.length > 1 ? "" : "none";
+    els.zipBtn.textContent = T.zipBtn.replace("{n}", imgLabel(state.result.length));
+    els.resultCard.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (state.result.length) toast(T.toastDone);
+  }
+
+  els.runBtn.addEventListener("click", convert);
+
+  els.zipBtn.addEventListener("click", async function () {
+    if (!state.result || !state.result.length) return;
+    els.zipBtn.disabled = true;
+    try {
+      var files = [];
+      for (var i = 0; i < state.result.length; i++) {
+        var r = state.result[i];
+        var buf = await r.blob.arrayBuffer();
+        files.push({ name: r.name, data: new Uint8Array(buf) });
+      }
+      var base = state.fileName.replace(/\.(pdf|ai)$/i, "").replace(/[\\/:*?"<>|]/g, "_") || "images";
+      var zip = buildZip(files);
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(zip);
+      a.download = base + "-images.zip";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () {
+        try { URL.revokeObjectURL(a.href); } catch (e) { }
+        a.remove();
+      }, 12000);
+    } catch (e) {
+      toast(T.toastZipFail);
+    }
+    els.zipBtn.disabled = false;
+  });
+})();
+
+</script>
+</body>
+</html>
